@@ -196,7 +196,7 @@ jobs:
         with:
           name: firmware
           path: dist
-      - name: Crea la release
+      - name: Crea la release (o aggiunge i binari a quella creata da GitHub)
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
@@ -212,5 +212,14 @@ jobs:
           | \`firmware.json\` | versione, dimensione, CRC32 e SHA-256 del .bin |
 
           EOF
-          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "DapoIMU $TAG" \
-            --notes-file notes.md --generate-notes --verify-tag
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # release pubblicata a mano da GitHub (il tag nasce con la release): aggiungo i binari
+            gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+            BODY=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)
+            if [ -z "$BODY" ]; then
+              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+            fi
+          else
+            gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "DapoIMU $TAG" \
+              --notes-file notes.md --generate-notes --verify-tag
+          fi
