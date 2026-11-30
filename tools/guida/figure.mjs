@@ -4,6 +4,7 @@ import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { starGeometry } from './geometria.mjs'
+import { EN, EN_FILES } from './figure-en.mjs'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '../../docs/costruzione/img')
 mkdirSync(OUT, { recursive: true })
@@ -115,7 +116,24 @@ function capacitor(x, y1, y2, label, o = {}) { // condensatore verticale fra y1 
 }
 const pinLabel = (x, y, s, anchor = 'start', fill = C.muted) => T(x, y, s, { size: 10.5, anchor, fill })
 
-function save(name, content) { writeFileSync(join(OUT, name), content); console.log('scritto', name) }
+// Ogni figura si salva in italiano e, con la tabella di figure-en.mjs, in inglese in img/en/.
+const OUT_EN = join(OUT, 'en')
+mkdirSync(OUT_EN, { recursive: true })
+const unesc = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+const missingEn = new Set()
+function toEnglish(content) {
+  return content.replace(/(<(?:text|tspan|title)\b[^>]*>)([^<]+)(<)/g, (m, open, raw, close) => {
+    const key = unesc(raw).trim()
+    if (key in EN) return open + raw.replace(raw.trim(), esc(EN[key])) + close
+    if (/[a-zà-ù]/.test(key) || /\d,\d/.test(key)) missingEn.add(key)
+    return m
+  })
+}
+function save(name, content) {
+  writeFileSync(join(OUT, name), content)
+  writeFileSync(join(OUT_EN, EN_FILES[name] || name), toEnglish(content))
+  console.log('scritto', name)
+}
 
 // ---------------------------------------------------------------------------
 // 1. Schema a blocchi
@@ -656,3 +674,8 @@ save('fig-cartamodello.svg', figCartamodello())
 save('fig-cucitura.svg', figCucitura())
 save('fig-strati.svg', figStrati())
 save('fig-pov.svg', figPov())
+
+if (missingEn.size) {
+  console.error(`\nTesti senza traduzione inglese (aggiungili in figure-en.mjs):\n- ${[...missingEn].join('\n- ')}`)
+  process.exitCode = 1
+}

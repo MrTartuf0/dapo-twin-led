@@ -6,7 +6,8 @@
   "scripts": {
     "figure": "node figure.mjs",
     "pdf": "node build.mjs",
-    "build": "node figure.mjs && node build.mjs"
+    "pdf:en": "node build.mjs en",
+    "build": "node figure.mjs && node build.mjs && node build.mjs en"
   },
   "dependencies": {
     "marked": "^15.0.0",

@@ -115,8 +115,10 @@ jobs:
       - run: npm run generate
       - name: Dapo Lab in /lab
         run: mkdir -p .output/public/lab && cp tools/dapo-lab/dapo-lab.html .output/public/lab/index.html
-      - name: Guida di costruzione in /guida
-        run: mkdir -p .output/public/guida && cp docs/costruzione/dapo-twin-guida-costruzione.pdf .output/public/guida/
+      - name: Guida di costruzione in /guida (italiano e inglese)
+        run: |
+          mkdir -p .output/public/guida
+          cp docs/costruzione/dapo-twin-guida-costruzione.pdf docs/costruzione/dapo-twin-build-guide.pdf .output/public/guida/
       - uses: actions/download-artifact@v4
         with:
           name: firmware
