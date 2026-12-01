@@ -1,32 +1,32 @@
 /*
-  DapoIMU — firmware per Seeed XIAO nRF52840 Sense
-  ------------------------------------------------
-  Core Arduino:  "Seeed nRF52 mbed-enabled Boards"  ->  scheda "XIAO nRF52840 Sense"
-  Librerie:      "Seeed Arduino LSM6DS3"  +  "ArduinoBLE"
+  DapoIMU — firmware for the Seeed XIAO nRF52840 Sense
+  ----------------------------------------------------
+  Arduino core:  "Seeed nRF52 mbed-enabled Boards"  ->  board "XIAO nRF52840 Sense"
+  Libraries:     "Seeed Arduino LSM6DS3"  +  "ArduinoBLE"
 
-  Cosa fa:
-   - legge l'IMU LSM6DS3TR-C a 416 Hz con fondo scala ±16 g e ±2000 °/s
-     (una dapo che gira satura subito i ±2 g di default)
-   - stima l'orientamento (quaternione) con un filtro Mahony:
-       * il giroscopio viene integrato in modo esatto (va bene anche a giri alti)
-       * l'accelerometro corregge l'inclinazione SOLO quando misura ~1 g e la dapo
-         non sta girando forte: durante spin e lanci la forza centrifuga e la caduta
-         libera lo renderebbero bugiardo
-       * il bias del giroscopio si calibra all'avvio e si riaggiusta da solo
-         quando la scheda è ferma
-   - manda i dati in due modi (puoi usarli insieme):
-       * USB seriale 115200: righe CSV  D,ms,ax,ay,az,gx,gy,gz,qw,qx,qy,qz
-       * Bluetooth LE "DapoIMU": pacchetti da 20 byte a 50 Hz (vedi sendBle())
-   - comandi (da seriale o BLE):  'c' = ricalibra giroscopio (tienila ferma)
-                                  'r' = reset orientamento (livella con la gravità)
-                                  'v' = scrive la versione del firmware
-                                  'u' = riavvia nel bootloader in modalità OTA (app nRF Connect)
-   - aggiornamento del firmware dal browser via Bluetooth: DapoOTA.h, pagina /firmware del sito
+  What it does:
+   - reads the LSM6DS3TR-C IMU at 416 Hz with full scale ±16 g and ±2000 °/s
+     (a spinning dapo saturates the default ±2 g straight away)
+   - estimates the orientation (quaternion) with a Mahony filter:
+       * the gyro is integrated exactly (fine even at high revs)
+       * the accelerometer corrects the tilt ONLY when it reads ~1 g and the dapo
+         is not spinning hard: during spins and tosses, centrifugal force and free
+         fall would make it lie
+       * the gyro bias is calibrated at startup and re-adjusts itself
+         whenever the board is still
+   - sends the data in two ways (both can run at once):
+       * USB serial 115200: CSV lines  D,ms,ax,ay,az,gx,gy,gz,qw,qx,qy,qz
+       * Bluetooth LE "DapoIMU": 20-byte packets at 50 Hz (see sendBle())
+   - commands (over serial or BLE):  'c' = recalibrate the gyro (hold it still)
+                                     'r' = reset the orientation (level it with gravity)
+                                     'v' = print the firmware version
+                                     'u' = reboot into the bootloader in OTA mode (nRF Connect app)
+   - firmware update from the browser over Bluetooth: DapoOTA.h, the site's /firmware page
 
-  LED sulla scheda:  rosso = calibrazione,  blu = BLE connesso,  verde lampeggiante = in attesa
-  Assi: quelli stampati dall'IMU. Con la scheda appoggiata a faccia in su, az ≈ +1 g.
-  Il giroscopio da solo non sa dov'è il nord: la rotazione attorno alla verticale (yaw)
-  deriva lentamente. Il pulsante "Zero" del visualizzatore la riallinea.
+  Board LED:  red = calibrating,  blue = BLE connected,  blinking green = waiting
+  Axes: the ones printed on the IMU. With the board lying face up, az ≈ +1 g.
+  The gyro alone does not know where north is: the rotation around the vertical (yaw)
+  drifts slowly. The viewer's "Zero" button realigns it.
 */
 
 #include <Arduino.h>
@@ -36,21 +36,21 @@
 #include "version.h"
 #include "DapoOTA.h"
 
-// ---------------- impostazioni ----------------
-const uint32_t IMU_PERIOD_US    = 2400;   // ~416 Hz, come l'ODR del sensore
-const uint32_t SERIAL_PERIOD_US = 10000;  // 100 Hz su USB
-const uint32_t BLE_PERIOD_US    = 20000;  // 50 Hz su Bluetooth
+// ---------------- settings ----------------
+const uint32_t IMU_PERIOD_US    = 2400;   // ~416 Hz, same as the sensor ODR
+const uint32_t SERIAL_PERIOD_US = 10000;  // 100 Hz over USB
+const uint32_t BLE_PERIOD_US    = 20000;  // 50 Hz over Bluetooth
 
-const float KP_ACC        = 1.5f;   // quanto forte l'accelerometro corregge l'inclinazione
-const float ACC_TOL_G     = 0.15f;  // corregge solo se | |a| - 1g | < 0.15 g
-const float GYRO_GATE_DPS = 300.0f; // sopra questa velocità di rotazione niente correzione
+const float KP_ACC        = 1.5f;   // how hard the accelerometer corrects the tilt
+const float ACC_TOL_G     = 0.15f;  // corrects only when | |a| - 1g | < 0.15 g
+const float GYRO_GATE_DPS = 300.0f; // no correction above this rotation rate
 
 const char* BLE_NAME   = "DapoIMU";
 const char* SVC_UUID   = "a7f3c100-5d2e-4f8b-9e61-3c0d7b2a9e10";
 const char* DATA_UUID  = "a7f3c101-5d2e-4f8b-9e61-3c0d7b2a9e10";
 const char* CMD_UUID   = "a7f3c102-5d2e-4f8b-9e61-3c0d7b2a9e10";
 
-// ---------------- oggetti ----------------
+// ---------------- objects ----------------
 LSM6DS3 imu(I2C_MODE, 0x6A);
 
 BLEService        imuService(SVC_UUID);
@@ -59,27 +59,27 @@ BLECharacteristic cmdChar(CMD_UUID, BLEWrite | BLEWriteWithoutResponse, 4);
 BLECharacteristic infoChar("a7f3c103-5d2e-4f8b-9e61-3c0d7b2a9e10", BLERead, 96);
 bool bleOk = false;
 
-// ---------------- stato ----------------
+// ---------------- state ----------------
 struct Quat { float w, x, y, z; };
 Quat q = {1, 0, 0, 0};
 
 float ax, ay, az;            // g
-float gx, gy, gz;            // °/s, bias già tolto
+float gx, gy, gz;            // °/s, bias already removed
 float biasX, biasY, biasZ;   // °/s
-uint32_t stillSince = 0;     // per l'auto-calibrazione del bias
+uint32_t stillSince = 0;     // for the automatic bias calibration
 
 uint32_t tImu = 0, tSerial = 0, tBle = 0, tLed = 0;
 
 static const float DEG2RAD = 0.017453292519943295f;
 
-// ---------------- LED (attivi bassi) ----------------
+// ---------------- LEDs (active low) ----------------
 void setLed(bool r, bool g, bool b) {
   digitalWrite(LEDR, r ? LOW : HIGH);
   digitalWrite(LEDG, g ? LOW : HIGH);
   digitalWrite(LEDB, b ? LOW : HIGH);
 }
 
-// ---------------- lettura IMU (burst di 12 byte: gyro poi accel) ----------------
+// ---------------- IMU read (12-byte burst: gyro then accel) ----------------
 bool readImuRaw(float& rax, float& ray, float& raz, float& rgx, float& rgy, float& rgz) {
   uint8_t b[12];
   if (imu.readRegisterRegion(b, LSM6DS3_ACC_GYRO_OUTX_L_G, 12) != IMU_SUCCESS) return false;
@@ -90,7 +90,7 @@ bool readImuRaw(float& rax, float& ray, float& raz, float& rgx, float& rgy, floa
   return true;
 }
 
-// ---------------- quaternioni ----------------
+// ---------------- quaternions ----------------
 void normalize(Quat& a) {
   float n = sqrtf(a.w * a.w + a.x * a.x + a.y * a.y + a.z * a.z);
   if (n < 1e-9f) { a = {1, 0, 0, 0}; return; }
@@ -106,20 +106,20 @@ Quat mul(const Quat& a, const Quat& b) {
   };
 }
 
-// orientamento "a bolla": allinea la gravità misurata con l'asse Z del mondo, yaw = 0
+// "spirit level" orientation: aligns the measured gravity with the world Z axis, yaw = 0
 void levelFromAccel() {
   float n = sqrtf(ax * ax + ay * ay + az * az);
-  if (n < 0.5f) return;                       // in caduta libera non ha senso
+  if (n < 0.5f) return;                       // meaningless in free fall
   float x = ax / n, y = ay / n, z = az / n;
-  if (z < -0.9999f) { q = {0, 1, 0, 0}; return; }  // capovolta
+  if (z < -0.9999f) { q = {0, 1, 0, 0}; return; }  // upside down
   q = {1.0f + z, y, -x, 0};
   normalize(q);
 }
 
-// ---------------- calibrazione bias giroscopio ----------------
+// ---------------- gyro bias calibration ----------------
 void calibrateGyro() {
   setLed(true, false, false);
-  if (Serial) Serial.println("# calibrazione giroscopio: tienila ferma...");
+  if (Serial) Serial.println("# gyro calibration: hold it still...");
   for (int attempt = 0; attempt < 3; attempt++) {
     const int N = 400;                        // ~1 s
     double sx = 0, sy = 0, sz = 0, sxx = 0, syy = 0, szz = 0;
@@ -131,12 +131,12 @@ void calibrateGyro() {
         sxx += rgx * rgx; syy += rgy * rgy; szz += rgz * rgz;
         n++;
       }
-      if (bleOk) BLE.poll();                  // tiene viva la connessione Bluetooth
+      if (bleOk) BLE.poll();                  // keeps the Bluetooth connection alive
       delayMicroseconds(IMU_PERIOD_US);
     }
     float mx = sx / N, my = sy / N, mz = sz / N;
     float var = (sxx / N - mx * mx) + (syy / N - my * my) + (szz / N - mz * mz);
-    if (var < 1.0f) {                         // abbastanza ferma
+    if (var < 1.0f) {                         // still enough
       biasX = mx; biasY = my; biasZ = mz;
       if (Serial) { Serial.print("# bias gyro (°/s): "); Serial.print(biasX, 2); Serial.print(' ');
                     Serial.print(biasY, 2); Serial.print(' '); Serial.println(biasZ, 2); }
@@ -145,26 +145,26 @@ void calibrateGyro() {
       setLed(false, false, false);
       return;
     }
-    if (Serial) Serial.println("# si muove, riprovo...");
+    if (Serial) Serial.println("# it is moving, trying again...");
   }
-  if (Serial) Serial.println("# calibrazione saltata (troppo movimento), il bias si aggiusterà da fermo");
+  if (Serial) Serial.println("# calibration skipped (too much motion), the bias will adjust itself once still");
   setLed(false, false, false);
 }
 
-// ---------------- filtro di orientamento ----------------
+// ---------------- orientation filter ----------------
 void updateFusion(float dt) {
   float wx = gx * DEG2RAD, wy = gy * DEG2RAD, wz = gz * DEG2RAD;
   float rateDps = sqrtf(gx * gx + gy * gy + gz * gz);
   float an = sqrtf(ax * ax + ay * ay + az * az);
 
-  // peso della correzione: 1 da ferma, 0 durante spin forti / lanci / colpi
+  // correction weight: 1 when still, 0 during hard spins / tosses / hits
   float wAcc = 1.0f - fabsf(an - 1.0f) / ACC_TOL_G;
   float wRot = 1.0f - rateDps / GYRO_GATE_DPS;
   float gate = (wAcc > 0 && wRot > 0) ? wAcc * wRot : 0.0f;
 
   if (gate > 0) {
     float ux = ax / an, uy = ay / an, uz = az / an;
-    // "su" stimato nel riferimento della scheda
+    // estimated "up" in the board frame
     float vx = 2.0f * (q.x * q.z - q.w * q.y);
     float vy = 2.0f * (q.y * q.z + q.w * q.x);
     float vz = 1.0f - 2.0f * (q.x * q.x + q.y * q.y);
@@ -175,7 +175,7 @@ void updateFusion(float dt) {
     wx += k * ex; wy += k * ey; wz += k * ez;
   }
 
-  // integrazione esatta: q = q ⊗ exp(ω·dt/2)
+  // exact integration: q = q ⊗ exp(ω·dt/2)
   float w = sqrtf(wx * wx + wy * wy + wz * wz);
   Quat dq;
   if (w * dt > 1e-6f) {
@@ -189,7 +189,7 @@ void updateFusion(float dt) {
   normalize(q);
 }
 
-// auto-aggiustamento del bias quando la scheda è ferma da almeno mezzo secondo
+// automatic bias adjustment once the board has been still for at least half a second
 void trackBias(float rgx, float rgy, float rgz, uint32_t nowMs) {
   float an = sqrtf(ax * ax + ay * ay + az * az);
   bool still = fabsf(gx) < 3.0f && fabsf(gy) < 3.0f && fabsf(gz) < 3.0f && fabsf(an - 1.0f) < 0.05f;
@@ -204,7 +204,7 @@ void trackBias(float rgx, float rgy, float rgz, uint32_t nowMs) {
 }
 
 // ---------------- output ----------------
-// scrive un numero con N decimali senza usare printf con i float
+// writes a number with N decimals without using printf on floats
 char* putFixed(char* p, float v, int decimals) {
   static const long pow10[] = {1, 10, 100, 1000, 10000, 100000};
   long scale = pow10[decimals];
@@ -222,7 +222,7 @@ char* putFixed(char* p, float v, int decimals) {
 }
 
 void sendSerial(uint32_t ms) {
-  if (!Serial) return;                // niente USB collegato: non perdere tempo
+  if (!Serial) return;                // no USB connected: don't waste time
   char line[128];
   char* p = line;
   *p++ = 'D'; *p++ = ',';
@@ -241,10 +241,10 @@ static inline int16_t clamp16(float v) {
   return (int16_t)lroundf(v);
 }
 
-// pacchetto BLE (20 byte, int16 little-endian):
-//   [0..3]  quaternione w,x,y,z  × 32767
-//   [4..6]  accelerazione x,y,z  in milli-g
-//   [7..9]  giroscopio x,y,z     in decimi di °/s
+// BLE packet (20 bytes, int16 little-endian):
+//   [0..3]  quaternion w,x,y,z     × 32767
+//   [4..6]  acceleration x,y,z     in milli-g
+//   [7..9]  gyro x,y,z             in tenths of °/s
 void sendBle() {
   if (!bleOk || !BLE.connected() || !dataChar.subscribed()) return;
   int16_t v[10] = {
@@ -262,7 +262,7 @@ void handleCommand(char c) {
   else if (c == 'r') levelFromAccel();
   else if (c == 'v' && Serial) { Serial.print("# firmware "); Serial.println(FW_VERSION); }
   else if (c == 'u') {
-    if (Serial) Serial.println("# riavvio nel bootloader OTA: aggiorna con nRF Connect");
+    if (Serial) Serial.println("# rebooting into the OTA bootloader: update with nRF Connect");
     delay(100);
     dapo_ota::enterBootloaderOta();
   }
@@ -275,7 +275,7 @@ void setup() {
 
   Serial.begin(115200);
   uint32_t t0 = millis();
-  while (!Serial && millis() - t0 < 1500) { }   // aspetta un attimo l'USB, poi parte comunque
+  while (!Serial && millis() - t0 < 1500) { }   // waits briefly for USB, then starts anyway
 
   imu.settings.accelRange      = 16;
   imu.settings.accelSampleRate = 416;
@@ -287,14 +287,14 @@ void setup() {
   imu.settings.gyroFifoEnabled  = 0;
 
   if (imu.begin() != 0) {
-    // IMU non trovata: lampeggia rosso per sempre (stai usando la XIAO *Sense* e il core mbed?)
+    // IMU not found: blink red forever (are you using the XIAO *Sense* and the mbed core?)
     while (true) {
       setLed(true, false, false); delay(150);
       setLed(false, false, false); delay(150);
-      if (Serial) Serial.println("# ERRORE: IMU non trovata");
+      if (Serial) Serial.println("# ERROR: IMU not found");
     }
   }
-  // Block Data Update: alto e basso di ogni campione arrivano sempre dallo stesso istante
+  // Block Data Update: the high and low bytes of each sample always come from the same instant
   uint8_t c3;
   imu.readRegister(&c3, LSM6DS3_ACC_GYRO_CTRL3_C);
   imu.writeRegister(LSM6DS3_ACC_GYRO_CTRL3_C, c3 | 0x40 | 0x04);
@@ -305,7 +305,7 @@ void setup() {
   if (BLE.begin()) {
     BLE.setLocalName(BLE_NAME);
     BLE.setDeviceName(BLE_NAME);
-    BLE.setConnectionInterval(6, 12);          // 7.5–15 ms, se il PC lo concede
+    BLE.setConnectionInterval(6, 12);          // 7.5–15 ms, if the host allows it
     imuService.addCharacteristic(dataChar);
     imuService.addCharacteristic(cmdChar);
     imuService.addCharacteristic(infoChar);
@@ -321,13 +321,13 @@ void setup() {
     BLE.setAdvertisedService(imuService);
     BLE.advertise();
     bleOk = true;
-    if (Serial) Serial.println("# BLE pronto: cerca \"DapoIMU\"");
+    if (Serial) Serial.println("# BLE ready: look for \"DapoIMU\"");
   } else if (Serial) {
-    Serial.println("# BLE non partito, continuo solo con USB");
+    Serial.println("# BLE did not start, carrying on with USB only");
   }
 
   if (Serial) { Serial.print("# DapoIMU "); Serial.println(FW_VERSION); }
-  if (Serial) Serial.println("# formato: D,ms,ax,ay,az,gx,gy,gz,qw,qx,qy,qz  (g, gradi/s, quaternione)");
+  if (Serial) Serial.println("# format: D,ms,ax,ay,az,gx,gy,gz,qw,qx,qy,qz  (g, degrees/s, quaternion)");
   tImu = tSerial = tBle = micros();
 }
 
@@ -337,7 +337,7 @@ void loop() {
   if (now - tImu >= IMU_PERIOD_US) {
     float dt = (now - tImu) * 1e-6f;
     tImu = now;
-    if (dt > 0.05f) dt = 0.05f;                // dopo una pausa lunga non esagerare
+    if (dt > 0.05f) dt = 0.05f;                // after a long pause, don't overshoot
     float rax, ray, raz, rgx, rgy, rgz;
     if (readImuRaw(rax, ray, raz, rgx, rgy, rgz)) {
       ax = rax; ay = ray; az = raz;
@@ -352,16 +352,16 @@ void loop() {
   if (bleOk) {
     BLE.poll();
     dapo_ota::poll();
-    // durante un aggiornamento il Bluetooth serve tutto al firmware nuovo
+    // during an update all the Bluetooth bandwidth goes to the new firmware
     if (now - tBle >= BLE_PERIOD_US) { tBle = now; if (!dapo_ota::busy()) sendBle(); }
     if (cmdChar.written() && cmdChar.valueLength() > 0) handleCommand((char)cmdChar.value()[0]);
   }
 
   while (Serial && Serial.available()) handleCommand((char)Serial.read());
 
-  // LED di stato
+  // status LED
   uint32_t ms = millis();
-  if (bleOk && dapo_ota::busy()) setLed((ms / 120) % 2, false, (ms / 120) % 2);   // viola lampeggiante: aggiornamento
+  if (bleOk && dapo_ota::busy()) setLed((ms / 120) % 2, false, (ms / 120) % 2);   // blinking purple: updating
   else if (bleOk && BLE.connected()) setLed(false, false, true);
   else if (ms - tLed > 1000) { tLed = ms; setLed(false, true, false); }
   else if (ms - tLed > 60)   setLed(false, false, false);

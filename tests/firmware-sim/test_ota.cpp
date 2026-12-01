@@ -1,11 +1,11 @@
-// Test dell'aggiornamento via Bluetooth (firmware/DapoIMU/DapoOTA.cpp) sul computer.
-// La flash è un array, il "browser" è questo file: manda un firmware finto con il protocollo
-// di docs/protocollo-dati.md perdendo apposta un po' di pacchetti, e controlla che:
-//   - l'immagine arrivi intera nello staging e il CRC32 torni
-//   - "applica" copi lo staging sull'app e sistemi le impostazioni del bootloader
-//   - immagini troppo grandi o con CRC sbagliato vengano rifiutate
+// Test of the Bluetooth update (firmware/DapoIMU/DapoOTA.cpp) on the computer.
+// The flash is an array and this file is the "browser": it sends a fake firmware using the
+// protocol in docs/data-protocol.md, dropping some packets on purpose, and checks that:
+//   - the whole image reaches the staging area and the CRC32 matches
+//   - "apply" copies the staging area over the app and fixes the bootloader settings
+//   - images that are too big or have a wrong CRC are rejected
 //
-//   make            (oppure: make test_ota && ./test_ota)
+//   make            (or: make test_ota && ./test_ota)
 
 #include "Arduino.h"
 #include "ArduinoBLE.h"
@@ -21,7 +21,7 @@ bool g_swapCalled = false;
 
 static const uint32_t APP = 0x27000, STAGING = 0x8A000, SETTINGS = 0xFF000;
 
-// in DapoOTA.cpp le caratteristiche sono statiche: la build di test (DAPO_HOST_TEST) le espone così
+// in DapoOTA.cpp the characteristics are static: the test build (DAPO_HOST_TEST) exposes them like this
 namespace dapo_ota {
 BLECharacteristic& test_ctrl();
 BLECharacteristic& test_data();
@@ -46,7 +46,7 @@ static void ctrl(std::vector<uint8_t> b) { otaCtrl().centralWrite(b.data(), (int
 static void put32(std::vector<uint8_t>& b, uint32_t v) { for (int i = 0; i < 4; i++) b.push_back(v >> (8 * i)); }
 static uint32_t get32(const std::vector<uint8_t>& b, int at) { return b[at] | b[at + 1] << 8 | b[at + 2] << 16 | (uint32_t)b[at + 3] << 24; }
 
-// fa girare loop() finché arriva una notifica nuova (o scade)
+// runs loop() until a new notification arrives (or it times out)
 static std::vector<uint8_t> waitNote(size_t before, int maxPolls = 200000) {
   for (int i = 0; i < maxPolls; i++) {
     dapo_ota::poll(); g_simUs += 1000;
@@ -55,7 +55,7 @@ static std::vector<uint8_t> waitNote(size_t before, int maxPolls = 200000) {
   return {};
 }
 
-// trasferimento completo come farà il browser: finestre da 32 pacchetti, poi 'Q'
+// full transfer, the way the browser does it: windows of 32 packets, then 'Q'
 static bool transfer(const std::vector<uint8_t>& img, double lossRate, int& windows) {
   std::mt19937 rng(7);
   std::uniform_real_distribution<double> u(0, 1);
@@ -72,7 +72,7 @@ static bool transfer(const std::vector<uint8_t>& img, double lossRate, int& wind
   while (next < pad) {
     for (int i = 0; i < 32 && next + 16 * i < pad; i++) {
       uint32_t off = next + 16 * i;
-      if (u(rng) < lossRate) continue;               // pacchetto perso per strada
+      if (u(rng) < lossRate) continue;               // packet lost on the way
       uint8_t pkt[20] = {(uint8_t)off, (uint8_t)(off >> 8), (uint8_t)(off >> 16), (uint8_t)(off >> 24)};
       memcpy(pkt + 4, &padded[off], 16);
       otaData().centralWrite(pkt, 20);
@@ -91,53 +91,53 @@ int main() {
   memset(g_flash, 0xFF, sizeof g_flash);
   dapo_ota::begin();
 
-  // firmware "vecchio" nell'app e impostazioni del bootloader come dopo un caricamento da Arduino IDE
+  // "old" firmware in the app and bootloader settings as after an upload from the Arduino IDE
   for (uint32_t i = 0; i < 300000; i++) g_flash[APP + i] = (uint8_t)(i * 7);
   g_flash[SETTINGS + 0] = 0x01; g_flash[SETTINGS + 1] = 0x00;     // bank_0 = BANK_VALID_APP
   g_flash[SETTINGS + 2] = 0x34; g_flash[SETTINGS + 3] = 0x12;     // bank_0_crc = 0x1234
   g_flash[SETTINGS + 8] = 0xE0; g_flash[SETTINGS + 9] = 0x93; g_flash[SETTINGS + 10] = 0x04;   // bank_0_size = 300000
-  // un po' di spazzatura nello staging, da cancellare
+  // some garbage in the staging area, to be erased
   for (int i = 0; i < 5000; i++) g_flash[STAGING + i * 13] = 0;
 
-  // firmware nuovo: 351 637 byte (non multiplo di 16) con contenuto pseudo-casuale
+  // new firmware: 351 637 bytes (not a multiple of 16) with pseudo-random content
   std::mt19937 rng(42);
   std::vector<uint8_t> img(351637);
   for (auto& c : img) c = (uint8_t)rng();
 
-  check(dapo_ota::maxImageSize() == 405504, "dimensione massima (byte)", dapo_ota::maxImageSize());
+  check(dapo_ota::maxImageSize() == 405504, "maximum size (bytes)", dapo_ota::maxImageSize());
 
   int windows = 0;
   bool ok = transfer(img, 0.03, windows);
-  check(ok, "trasferimento con il 3% di pacchetti persi (finestre)", windows);
-  check(memcmp(&g_flash[STAGING], img.data(), img.size()) == 0, "staging identico al firmware nuovo (byte)", (double)img.size());
+  check(ok, "transfer with 3% packet loss (windows)", windows);
+  check(memcmp(&g_flash[STAGING], img.data(), img.size()) == 0, "staging identical to the new firmware (bytes)", (double)img.size());
 
   size_t before = otaCtrl().sent->size();
   ctrl({'V'});
   auto v = waitNote(before);
-  check(v.size() == 6 && v[0] == 'V' && v[1] == 1, "CRC32 verificato sulla scheda", v.size() == 6 ? get32(v, 2) : 0);
-  check(!dapo_ota::busy(), "dopo la verifica la scheda non è più occupata", 0);
+  check(v.size() == 6 && v[0] == 'V' && v[1] == 1, "CRC32 verified on the board", v.size() == 6 ? get32(v, 2) : 0);
+  check(!dapo_ota::busy(), "after verification the board is no longer busy", 0);
 
   before = otaCtrl().sent->size();
   ctrl({'A'});
   auto a = waitNote(before);
-  check(a.size() == 1 && a[0] == 'A', "conferma 'A' prima del riavvio", 0);
+  check(a.size() == 1 && a[0] == 'A', "'A' acknowledged before the reboot", 0);
   for (int i = 0; i < 1000 && !g_swapCalled; i++) { dapo_ota::poll(); g_simUs += 1000; }
-  check(g_swapCalled, "copia dallo staging all'app eseguita", 0);
-  check(memcmp(&g_flash[APP], img.data(), img.size()) == 0, "app = firmware nuovo (byte)", (double)img.size());
+  check(g_swapCalled, "copy from staging to app done", 0);
+  check(memcmp(&g_flash[APP], img.data(), img.size()) == 0, "app = new firmware (bytes)", (double)img.size());
   uint16_t crcAfter = g_flash[SETTINGS + 2] | g_flash[SETTINGS + 3] << 8;
   uint32_t sizeAfter = g_flash[SETTINGS + 8] | g_flash[SETTINGS + 9] << 8 | g_flash[SETTINGS + 10] << 16 | (uint32_t)g_flash[SETTINGS + 11] << 24;
-  check(crcAfter == 0 && g_flash[SETTINGS] == 1, "bootloader: app valida, CRC16 disattivato", crcAfter);
-  check(sizeAfter == img.size(), "bootloader: dimensione dell'app aggiornata", sizeAfter);
+  check(crcAfter == 0 && g_flash[SETTINGS] == 1, "bootloader: app valid, CRC16 disabled", crcAfter);
+  check(sizeAfter == img.size(), "bootloader: app size updated", sizeAfter);
 
-  // --- casi da rifiutare (si riparte come da una scheda appena riavviata) ---
+  // --- cases to reject (starting again as on a freshly rebooted board) ---
   dapo_ota::reset_for_test();
   before = otaCtrl().sent->size();
   { std::vector<uint8_t> b = {'B'}; put32(b, 500000); put32(b, 0); ctrl(b); }
   auto e = waitNote(before, 10);
-  check(e.size() == 2 && e[0] == 'E' && e[1] == 1, "immagine troppo grande rifiutata (codice)", e.size() == 2 ? e[1] : -1);
+  check(e.size() == 2 && e[0] == 'E' && e[1] == 1, "image too big rejected (code)", e.size() == 2 ? e[1] : -1);
 
   std::vector<uint8_t> img2(20000, 0x5A);
-  std::vector<uint8_t> bad = img2;                   // CRC dichiarato di un'immagine diversa
+  std::vector<uint8_t> bad = img2;                   // declared CRC of a different image
   bad[100] ^= 1;
   {
     size_t n0 = otaCtrl().sent->size();
@@ -151,13 +151,13 @@ int main() {
     before = otaCtrl().sent->size();
     ctrl({'V'});
     auto v2 = waitNote(before);
-    check(v2.size() == 6 && v2[1] == 0, "CRC sbagliato rifiutato", v2.size() == 6 ? v2[1] : -1);
+    check(v2.size() == 6 && v2[1] == 0, "wrong CRC rejected", v2.size() == 6 ? v2[1] : -1);
     before = otaCtrl().sent->size();
     ctrl({'A'});
     auto e2 = waitNote(before, 10);
-    check(e2.size() == 2 && e2[0] == 'E' && e2[1] == 2, "'applica' senza verifica rifiutato (codice)", e2.size() == 2 ? e2[1] : -1);
+    check(e2.size() == 2 && e2[0] == 'E' && e2[1] == 2, "'apply' without verification rejected (code)", e2.size() == 2 ? e2[1] : -1);
   }
 
-  printf(failures ? "\n%d controlli falliti\n" : "\nTutto ok\n", failures);
+  printf(failures ? "\n%d checks failed\n" : "\nAll good\n", failures);
   return failures ? 1 : 0;
 }

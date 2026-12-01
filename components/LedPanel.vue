@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** LED simulati: si accendono a parte, così lo stesso design si prova con e senza LED */
+/** simulated LEDs: switched on separately, so the same design can be tried with and without LEDs */
 const led = useLedSettings()
 </script>
 
@@ -7,22 +7,22 @@ const led = useLedSettings()
   <section class="card">
     <div class="head">
       <h3>LED</h3>
-      <label class="switch"><input v-model="led.on.value" type="checkbox"><span>{{ led.on.value ? 'accesi' : 'spenti' }}</span></label>
+      <label class="switch"><input v-model="led.on.value" type="checkbox"><span>{{ led.on.value ? 'on' : 'off' }}</span></label>
     </div>
-    <p class="hint">{{ led.on.value ? 'La luce si somma al design, su tutte e due le facce.' : 'Spenti: vedi il design come su una dapo senza LED.' }}</p>
+    <p class="hint">{{ led.on.value ? 'The light adds to the design, on both faces.' : 'Off: you see the design as on a dapo without LEDs.' }}</p>
     <template v-if="led.on.value">
       <div class="row">
-        <select v-model="led.layout.value" title="Dove sono cuciti">
+        <select v-model="led.layout.value" title="Where they are sewn">
           <option v-for="l in LED_LAYOUTS" :key="l.id" :value="l.id">{{ l.label }}</option>
         </select>
-        <select v-model="led.effect.value" title="Effetto">
+        <select v-model="led.effect.value" title="Effect">
           <option v-for="e in LED_EFFECTS" :key="e.id" :value="e.id">{{ e.label }}</option>
         </select>
       </div>
-      <label class="slider">Diffusione nel tessuto <span>{{ led.diffuseCm.value.toFixed(1) }} cm</span>
+      <label class="slider">Diffusion in the fabric <span>{{ led.diffuseCm.value.toFixed(1) }} cm</span>
         <input v-model.number="led.diffuseCm.value" type="range" min="0.8" max="6" step="0.1">
       </label>
-      <label class="check"><input v-model="led.night.value" type="checkbox"> Al buio (scurisce la scena)</label>
+      <label class="check"><input v-model="led.night.value" type="checkbox"> In the dark (dims the scene)</label>
     </template>
   </section>
 </template>

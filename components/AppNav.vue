@@ -1,15 +1,16 @@
 <script setup lang="ts">
-/** barra di navigazione comune: simulatore, firmware, Lab, GitHub */
+/** shared navigation bar: simulator, firmware, Lab, build guide, GitHub */
 const route = useRoute()
 const REPO = 'https://github.com/MrTartuf0/dapo-twin-led'
 </script>
 
 <template>
   <nav class="nav">
-    <NuxtLink to="/" :class="{ on: route.path === '/' }">Simulatore</NuxtLink>
+    <NuxtLink to="/" :class="{ on: route.path === '/' }">Simulator</NuxtLink>
     <NuxtLink to="/firmware" :class="{ on: route.path.startsWith('/firmware') }">Firmware</NuxtLink>
-    <a href="/lab/" title="Strumento per la scheda: grafici, registrazione dataset, anteprima LED">Lab</a>
-    <a :href="REPO" target="_blank" rel="noopener" title="Codice, issue e release del firmware">GitHub ↗</a>
+    <a href="/lab/" title="Board tool: charts, dataset recording, LED preview">Lab</a>
+    <a href="/guide/dapo-twin-build-guide.pdf" target="_blank" rel="noopener" title="How to build the LED dapo: electronics, soldering, sewing, costs (PDF)">Build guide</a>
+    <a :href="REPO" target="_blank" rel="noopener" title="Code, issues and firmware releases">GitHub ↗</a>
   </nav>
 </template>
 

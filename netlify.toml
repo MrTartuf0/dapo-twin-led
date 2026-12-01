@@ -1,13 +1,19 @@
-# Il sito viene pubblicato dalla GitHub Action (.github/workflows/ci.yml, job "deploy"):
-# qui ci sono solo le regole lette da Netlify per i file già costruiti.
+# The site is published by the GitHub Action (.github/workflows/ci.yml, job "deploy"):
+# this file only holds the rules Netlify applies to the files already built.
 
-# il firmware "ultima versione" non deve restare in cache: la pagina Firmware lo confronta con la scheda
+# the "latest" firmware must not stay cached: the Firmware page compares it with the board
 [[headers]]
   for = "/firmware/*"
   [headers.values]
     Cache-Control = "no-cache"
 
-# app a pagina singola: qualsiasi percorso sconosciuto apre il simulatore
+# the build guides used to live in /guida: keep the old links working
+[[redirects]]
+  from = "/guida/*"
+  to = "/guide/:splat"
+  status = 301
+
+# single-page app: any unknown path opens the simulator
 [[redirects]]
   from = "/*"
   to = "/200.html"

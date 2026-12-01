@@ -1,5 +1,5 @@
-// Genera le figure SVG della guida di costruzione in docs/costruzione/img/.
-// Uso: node figure.mjs   (nessuna dipendenza esterna)
+// Generates the SVG figures of the build guide in docs/costruzione/img/.
+// Usage: node figure.mjs   (no external dependencies)
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -76,10 +76,10 @@ function box(x, y, w, h, title, sub, o = {}) {
   lines.forEach((ln, i) => { s += T(x + w / 2, ty + tsize * 0.35 + (i + 1) * ssize * 1.25, ln, { size: ssize, anchor: 'middle', fill: C.muted }) })
   return s
 }
-function ground(x, y) { // simbolo di massa con il punto di attacco in (x, y)
+function ground(x, y) { // ground symbol attached at (x, y)
   return L(x, y, x, y + 10, { w: 1.4 }) + L(x - 9, y + 10, x + 9, y + 10, { w: 1.6 }) + L(x - 6, y + 14, x + 6, y + 14, { w: 1.4 }) + L(x - 3, y + 18, x + 3, y + 18, { w: 1.2 })
 }
-function resistor(x1, y1, x2, y2, label, o = {}) { // resistore a zig-zag fra due punti allineati
+function resistor(x1, y1, x2, y2, label, o = {}) { // zig-zag resistor between two aligned points
   const { stroke = C.ink, lside = 'right' } = o
   const horiz = Math.abs(y2 - y1) < 1
   const len = horiz ? x2 - x1 : y2 - y1
@@ -104,7 +104,7 @@ function resistor(x1, y1, x2, y2, label, o = {}) { // resistore a zig-zag fra du
   }
   return s
 }
-function capacitor(x, y1, y2, label, o = {}) { // condensatore verticale fra y1 (alto) e y2 (basso)
+function capacitor(x, y1, y2, label, o = {}) { // vertical capacitor between y1 (top) and y2 (bottom)
   const { polar = false, lside = 'right' } = o
   const m = (y1 + y2) / 2
   let s = L(x, y1, x, m - 4) + L(x, m + 4, x, y2)
@@ -116,7 +116,7 @@ function capacitor(x, y1, y2, label, o = {}) { // condensatore verticale fra y1 
 }
 const pinLabel = (x, y, s, anchor = 'start', fill = C.muted) => T(x, y, s, { size: 10.5, anchor, fill })
 
-// Ogni figura si salva in italiano e, con la tabella di figure-en.mjs, in inglese in img/en/.
+// Every figure is saved in Italian and, through the figure-en.mjs table, in English in img/en/.
 const OUT_EN = join(OUT, 'en')
 mkdirSync(OUT_EN, { recursive: true })
 const unesc = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
@@ -132,32 +132,32 @@ function toEnglish(content) {
 function save(name, content) {
   writeFileSync(join(OUT, name), content)
   writeFileSync(join(OUT_EN, EN_FILES[name] || name), toEnglish(content))
-  console.log('scritto', name)
+  console.log('written', name)
 }
 
 // ---------------------------------------------------------------------------
-// 1. Schema a blocchi
+// 1. Block diagram
 function figBlocchi() {
   const W = 1000, H = 540
   let b = ''
   b += T(24, 32, 'Schema a blocchi: chi alimenta chi, chi comanda chi', { size: 17, weight: 600 })
-  // batterie
+  // batteries
   b += box(24, 70, 200, 76, 'Batteria A', 'LiPo 1S 600 mAh\ncon protezione (PCM)', { fill: C.batt })
   b += box(24, 180, 200, 76, 'Batteria B', 'uguale ad A, lato opposto\ncollegata in parallelo', { fill: C.batt })
   b += L(224, 108, 262, 108, { stroke: C.red, w: 3.5 }) + L(224, 218, 262, 218, { stroke: C.red, w: 3.5 }) + L(262, 108, 262, 218, { stroke: C.red, w: 3.5 })
   b += L(262, 163, 290, 163, { stroke: C.red, w: 3.5, marker: 'arrR' })
   b += box(292, 128, 150, 70, 'F1', 'fusibile ripristinabile\nPTC 1,5 A', { fill: '#fff' })
   b += L(442, 163, 488, 163, { stroke: C.red, w: 3.5 })
-  // nodo VBAT
+  // VBAT node
   b += L(488, 50, 488, 400, { stroke: C.red, w: 4 })
   b += T(474, 44, 'VBAT 3,0–4,2 V', { size: 12.5, weight: 600, fill: C.red, anchor: 'end' })
-  // caricatore
+  // charger
   b += box(560, 30, 230, 70, 'Caricatore USB-C', 'MCP73831, ~500 mA\npresa di ricarica dell’utente', { fill: '#fff8e8' })
   b += L(560, 65, 492, 65, { stroke: C.red, w: 3, marker: 'arrR' })
   // XIAO
   b += box(560, 140, 210, 112, 'XIAO nRF52840 Sense', 'IMU · Bluetooth · firmware\nalimentata dai pad BAT+/BAT−\nVBAT dal partitore interno', { fill: C.pcb })
   b += L(492, 196, 556, 196, { stroke: C.red, w: 3, marker: 'arrR' })
-  // interruttore LED
+  // LED switch
   b += box(560, 300, 210, 84, 'Interruttore LED', 'P-MOSFET AO3401A + BSS138\naccensione morbida, 0 µA da spento', { fill: '#fff' })
   b += L(492, 342, 556, 342, { stroke: C.red, w: 3.5, marker: 'arrR' })
   b += L(665, 252, 665, 296, { stroke: C.blue, w: 2, marker: 'arrB' })
@@ -166,16 +166,16 @@ function figBlocchi() {
   b += L(770, 342, 860, 342, { stroke: C.red, w: 3.5 })
   b += T(814, 334, 'VLED', { size: 12.5, weight: 600, fill: C.red, anchor: 'middle' })
   b += L(860, 342, 860, 430, { stroke: C.red, w: 3.5, marker: 'arrR' })
-  // traslatori
+  // level shifters
   b += box(830, 150, 140, 108, '2× SN74LV1T34', 'traslatori\nalimentati da VLED\n3,3 V → VLED', { fill: '#eef3ff' })
   b += L(860, 342, 900, 342, { stroke: C.red, w: 2.5 }) + L(900, 342, 900, 262, { stroke: C.red, w: 2.5, marker: 'arrR' })
   b += L(770, 180, 826, 180, { stroke: C.blue, w: 2, marker: 'arrB' }) + T(798, 172, 'D8 SCK', { size: 10.5, fill: C.blue, anchor: 'middle' })
   b += L(770, 230, 826, 230, { stroke: C.blue, w: 2, marker: 'arrB' }) + T(798, 222, 'D10 MOSI', { size: 10.5, fill: C.blue, anchor: 'middle' })
   b += P('M970,204 L984,204 L984,470 L966,470', { stroke: C.green, w: 2.4, marker: 'arrG' })
   b += T(976, 300, 'CLK + DATI', { size: 11.5, fill: C.green, rotate: 90, anchor: 'start' })
-  // catena LED
+  // LED chain
   b += box(690, 432, 276, 82, 'Catena LED (256)', '8 raggi × 2 facce × 16 LED\nuna sola catena a zig-zag', { fill: '#fdf0f6' })
-  // legenda
+  // legend
   const ly = 470
   b += L(30, ly, 70, ly, { stroke: C.red, w: 4 }) + T(78, ly + 4, 'potenza (VBAT, VLED)', { size: 12 })
   b += L(30, ly + 24, 70, ly + 24, { stroke: C.blue, w: 2 }) + T(78, ly + 28, 'segnali 3,3 V dalla XIAO', { size: 12 })
@@ -186,12 +186,12 @@ function figBlocchi() {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Schema elettrico della scheda hub
+// 2. Circuit diagram of the hub board
 function figSchema() {
   const W = 1180, H = 610
   let b = ''
   b += T(24, 30, 'Schema elettrico della scheda hub (prototipo v1)', { size: 17, weight: 600 })
-  // connettori batteria
+  // battery connectors
   const conn = (x, y, name, sub) => R(x, y, 74, 62, { fill: C.batt }) + T(x + 37, y + 22, name, { size: 13, weight: 600, anchor: 'middle' }) + T(x + 37, y + 38, sub, { size: 10, anchor: 'middle', fill: C.muted }) + pinLabel(x + 70, y + 16, '+', 'end') + pinLabel(x + 70, y + 54, '−', 'end')
   b += conn(30, 84, 'J1', 'batteria A') + conn(30, 184, 'J2', 'batteria B')
   b += L(104, 96, 150, 96) + L(104, 196, 150, 196) + L(150, 196, 150, 80) + dot(150, 96)
@@ -199,7 +199,7 @@ function figSchema() {
   b += T(156, 128, 'VPACK', { size: 11.5, fill: C.red, weight: 600 })
   // F1
   b += L(150, 80, 172, 80) + R(172, 70, 50, 20, { fill: '#fff', rx: 3 }) + T(197, 63, 'F1 PTC 1,5 A', { size: 11.5, anchor: 'middle' }) + L(222, 80, 250, 80)
-  // binario VBAT
+  // VBAT rail
   b += L(250, 80, 780, 80, { stroke: C.red, w: 2.6 })
   b += T(256, 70, 'VBAT', { size: 12.5, fill: C.red, weight: 600 })
   // XIAO
@@ -212,7 +212,7 @@ function figSchema() {
   b += pinLabel(250, 538, 'BAT− / GND')
   b += L(250, 550, 250, 566) + ground(250, 566)
   b += pinLabel(436, 369, 'D1', 'end') + pinLabel(436, 512, 'D8 · SCK', 'end') + pinLabel(436, 532, 'D10 · MOSI', 'end')
-  // caricatore
+  // charger
   b += L(380, 80, 380, 128) + dot(380, 80)
   b += R(320, 128, 150, 70, { fill: '#fff8e8' })
   b += T(395, 152, 'U3 caricatore', { size: 12.5, weight: 600, anchor: 'middle' })
@@ -220,7 +220,7 @@ function figSchema() {
   b += T(395, 185, 'R_PROG 2 kΩ = 500 mA', { size: 10.5, anchor: 'middle', fill: C.muted })
   b += pinLabel(384, 141, 'BAT')
   b += L(460, 198, 460, 214) + ground(460, 214)
-  // rete del gate di Q1
+  // Q1 gate network
   b += L(560, 80, 560, 112) + dot(560, 80) + capacitor(560, 112, 152, 'C1 470 nF', { lside: 'left' }) + L(560, 152, 560, 170) + L(560, 170, 610, 170)
   b += resistor(610, 80, 610, 170, 'R1 100 kΩ') + dot(610, 80) + dot(610, 170)
   b += L(610, 170, 690, 170)
@@ -232,7 +232,7 @@ function figSchema() {
   b += pinLabel(694, 166, 'G') + pinLabel(738, 128, 'S', 'middle') + pinLabel(738, 216, 'D', 'middle')
   b += L(734, 80, 734, 116) + dot(734, 80)
   b += L(734, 222, 734, 262)
-  // R2 e Q2
+  // R2 and Q2
   b += resistor(610, 170, 610, 330, 'R2 10 kΩ')
   b += R(572, 330, 76, 84, { fill: '#fff' })
   b += T(610, 364, 'Q2', { size: 14, weight: 600, anchor: 'middle' })
@@ -241,7 +241,7 @@ function figSchema() {
   b += L(610, 414, 610, 432) + ground(610, 432)
   b += L(440, 365, 572, 365, { stroke: C.blue, w: 1.8 })
   b += L(510, 365, 510, 392) + dot(510, 365) + resistor(510, 392, 510, 462, 'R3 100 kΩ', { lside: 'left' }) + ground(510, 462)
-  // binario VLED
+  // VLED rail
   b += L(734, 262, 1010, 262, { stroke: C.red, w: 2.6 }) + dot(734, 262)
   b += T(760, 254, 'VLED (spento = 0 V)', { size: 12.5, fill: C.red, weight: 600 })
   b += L(780, 262, 780, 290) + dot(780, 262) + capacitor(780, 290, 330, 'C2 470 µF', { polar: true }) + L(780, 330, 780, 346) + ground(780, 346)
@@ -256,7 +256,7 @@ function figSchema() {
   b += L(960, 540, 960, 556) + ground(960, 556)
   b += P('M440,508 L880,508 L880,428 L905,428', { stroke: C.blue, w: 1.8 })
   b += P('M440,528 L890,528 L890,516 L905,516', { stroke: C.blue, w: 1.8 })
-  // uscite
+  // outputs
   b += resistor(1015, 428, 1080, 428, 'R4 33 Ω') + resistor(1015, 516, 1080, 516, 'R5 33 Ω')
   b += L(1010, 262, 1080, 262, { stroke: C.red, w: 2.6 })
   // J4
@@ -271,23 +271,23 @@ function figSchema() {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Vista dall'alto dell'hub
+// 3. Top view of the hub
 function figHub() {
   const W = 840, H = 820, cx = 330, cy = 410, s = 13.4 // px per cm
   const pt = (r, a) => [cx + s * r * Math.cos(a * D), cy - s * r * Math.sin(a * D)]
   let b = ''
   b += T(24, 30, 'Centro della dapo visto dalla faccia A', { size: 17, weight: 600 })
   b += T(24, 50, 'Raggi verso le 8 punte, elettronica in 4 “valli” alternate, centro libero per il dito', { size: 12.5, fill: C.muted })
-  // coperchio
+  // lid
   b += Ci(cx, cy, 12.8 * s, { stroke: C.purple, dash: '7 6', sw: 1.6 }) + Ci(cx, cy, 10.8 * s, { stroke: C.purple, sw: 1, opacity: 0.6 })
   for (let k = 0; k < 8; k++) { const [x, y] = pt(11.8, 22.5 + 45 * k); b += Ci(x, y, 5, { fill: '#fff', stroke: C.purple, sw: 1.6 }) }
-  // zona dito
+  // finger area
   b += Ci(cx, cy, 3.3 * s, { fill: C.finger, stroke: C.orange, sw: 1.2, dash: '4 4' })
   b += T(cx, cy - 2, 'zona dito', { size: 12, anchor: 'middle', fill: C.orange, weight: 600 })
   b += T(cx, cy + 13, 'r < 3,3 cm', { size: 11, anchor: 'middle', fill: C.orange })
-  // anello di alimentazione
+  // power ring
   b += Ci(cx, cy, 3.8 * s, { stroke: C.red, sw: 2.6 }) + Ci(cx, cy, 4.2 * s, { stroke: C.black, sw: 2.6 })
-  // raggi: ordine della catena (antiorario) partendo dal raggio dopo la XIAO
+  // spokes: chain order (counter-clockwise) starting from the spoke after the XIAO
   const start = 135
   const spokeAng = (k) => (start + 45 * k) % 360
   const rEnd = 20.5
@@ -305,18 +305,18 @@ function figHub() {
     const [nx, ny] = pt(rEnd + 3.2, a)
     b += Ci(nx, ny, 12, { fill: '#fff', stroke: C.ink, sw: 1.4 }) + T(nx, ny + 4.5, String(k + 1), { size: 13, weight: 700, anchor: 'middle' })
   }
-  // salti dati fra un raggio e il successivo (r = 5,0 cm)
+  // data jumps between one spoke and the next (r = 5.0 cm)
   for (let k = 0; k < 7; k++) {
     const a1 = spokeAng(k) + 4, a2 = spokeAng(k) + 41
     const [x1, y1] = pt(4.55, a1), [x2, y2] = pt(4.55, a2)
     b += P(`M${f(x1)},${f(y1)} A${4.55 * s},${4.55 * s} 0 0 0 ${f(x2)},${f(y2)}`, { stroke: C.green, w: 2.2, dash: '5 3' })
   }
-  // fasci di cavi
+  // wire bundles
   const arc = (r, a1, a2, o) => { const [x1, y1] = pt(r, a1), [x2, y2] = pt(r, a2); const large = Math.abs(a2 - a1) > 180 ? 1 : 0; return P(`M${f(x1)},${f(y1)} A${r * s},${r * s} 0 ${large} ${a2 > a1 ? 0 : 1} ${f(x2)},${f(y2)}`, o) }
   b += arc(10.05, 22.5, -67.5, { stroke: C.muted, w: 5, opacity: 0.5 })
   b += arc(10.05, 202.5, 292.5, { stroke: C.muted, w: 5, opacity: 0.5 })
   b += arc(10.45, 112.5, 292.5, { stroke: C.blue, w: 3.5, opacity: 0.55 })
-  // elementi dell'hub nelle valli
+  // hub parts in the valleys
   const item = (a, r0, len, wid, fill, title) => {
     const [x, y] = pt(r0 + len / 2, a)
     let o = `<g transform="translate(${f(x)} ${f(y)}) rotate(${-a})">`
@@ -331,7 +331,7 @@ function figHub() {
   b += item(292.5, 5.8, 3.2, 2.6, '#fff8e8', 'Potenza')
   { const [x1, y1] = pt(5.8, 292.5), [x2, y2] = pt(4.22, 292.5); b += L(x1, y1, x2, y2, { stroke: C.red, w: 3 }) }
   { const [x1, y1] = pt(5.9, 120), [x2, y2] = pt(4.85, 131); b += L(x1, y1, x2, y2, { stroke: C.green, w: 2.6 }) }
-  // legenda
+  // legend
   const lx = 640, ly0 = 110
   const items = [
     ['circle', C.finger, C.orange, 'zona dito: niente; fino a 5,5 cm solo fili morbidi'],
@@ -364,7 +364,7 @@ function figHub() {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Dettaglio di un raggio
+// 4. Detail of a spoke
 function figRaggio() {
   const W = 1000, H = 500
   let b = ''
@@ -381,21 +381,21 @@ function figRaggio() {
   b += T((x0 + x1) / 2, yA - 24, 'striscia faccia A: 16 LED verso l’alto, dati dal centro verso la punta →', { size: 12, anchor: 'middle' })
   b += T((x0 + x1) / 2, yB + 36, '← striscia faccia B: 16 LED verso il basso, dati dalla punta verso il centro', { size: 12, anchor: 'middle' })
   b += T((x0 + x1) / 2, yB + 54, 'in mezzo: il biadesivo delle due strisce, schiena contro schiena', { size: 11, anchor: 'middle', fill: C.muted })
-  // termorestringente agli estremi
+  // heat-shrink at both ends
   b += R(x0 - 6, yA - 22, 70, yB - yA + 46, { fill: C.shrink, stroke: C.line, sw: 1, rx: 6 })
   b += R(x1 - 64, yA - 22, 70, yB - yA + 46, { fill: C.shrink, stroke: C.line, sw: 1, rx: 6 })
-  // lato centro: fili che arrivano a ventaglio
+  // centre end: wires fanning in
   const top = [[C.red, 'VLED'], [C.yellow, 'CLK in'], [C.green, 'DATI in'], [C.black, 'GND']]
   const bot = [[C.red, 'VLED'], [C.yellow, 'CLK out'], [C.green, 'DATI out'], [C.black, 'GND']]
   top.forEach(([c, l], i) => { const y = 92 + i * 15; b += P(`M80,${y} L160,${y} L${x0},${yA - 4 + i * 2.6}`, { stroke: c, w: 2.4 }) + T(76, y + 4, l, { size: 11, anchor: 'end', fill: c }) })
   bot.forEach(([c, l], i) => { const y = 196 + i * 15; b += P(`M80,${y} L160,${y} L${x0},${yB - 2 + i * 2.6}`, { stroke: c, w: 2.4, dash: i === 1 || i === 2 ? '5 3' : undefined }) + T(76, y + 4, l, { size: 11, anchor: 'end', fill: c }) })
   b += T(110, 78, 'ingresso faccia A', { size: 11.5, anchor: 'middle', weight: 600 })
   b += T(110, 266, 'uscita faccia B', { size: 11.5, anchor: 'middle', weight: 600 }) + T(110, 281, '→ raggio successivo', { size: 11, anchor: 'middle', fill: C.muted })
-  // goccia di colla
+  // drop of glue
   b += `<ellipse cx="${x0 + 30}" cy="${yA - 1}" rx="16" ry="7" fill="rgba(120,180,255,0.35)" stroke="${C.blue}" stroke-width="1"/>`
   b += `<ellipse cx="${x0 + 30}" cy="${yB + 3}" rx="16" ry="7" fill="rgba(120,180,255,0.35)" stroke="${C.blue}" stroke-width="1"/>`
   b += T(x0 + 30, yA - 34, 'colla flessibile', { size: 10.5, anchor: 'middle', fill: C.blue })
-  // punta: inversione a U con 4 fili
+  // tip: U-turn with 4 wires
   const cols = [C.red, C.yellow, C.green, C.black]
   cols.forEach((c, i) => {
     const r = 12 + i * 5
@@ -406,14 +406,14 @@ function figRaggio() {
   b += T(x1 + 64, 165, '4 fili 30 AWG, ~15 mm', { size: 11, fill: C.muted })
   b += T(x1 + 64, 179, 'VLED, CLK, DATI, GND', { size: 11, fill: C.muted })
   b += T(x0 + 4, yB + 76, 'termorestringente trasparente sulle due estremità', { size: 10.5, fill: C.muted })
-  // quote
+  // dimensions
   b += L(x0, 300, x1, 300, { stroke: C.muted, w: 1, marker: 'arrM', markerStart: 'arrM' })
   b += T((x0 + x1) / 2, 318, '16 LED × 16,7 mm = 26,7 cm per faccia (striscia da r ≈ 4,8 a 31,4 cm)', { size: 12, anchor: 'middle' })
   b += L(945, 70, 945, 280, { stroke: C.purple, w: 1.6, dash: '6 5' })
   b += T(938, 74, 'cucitura del bordo', { size: 11, fill: C.purple, anchor: 'end' }) + T(938, 88, '(r = 33,5 cm)', { size: 11, fill: C.purple, anchor: 'end' })
   b += L(x1 + 8, 280, 943, 280, { stroke: C.purple, w: 1, marker: 'arrM', markerStart: 'arrM' })
   b += T((x1 + 945) / 2, 272, '≈ 2 cm liberi', { size: 11, anchor: 'middle', fill: C.purple })
-  // piazzole
+  // pads
   const py = 368
   b += T(24, py - 14, 'Piazzole al lato centro (vista dall’alto, ingrandite)', { size: 14, weight: 600 })
   const pads = (x, title, names, dashed) => {
@@ -439,7 +439,7 @@ function figRaggio() {
 }
 
 // ---------------------------------------------------------------------------
-// 5. Cartamodello
+// 5. Pattern
 function figCartamodello() {
   const g = starGeometry(67, 1)
   const W = 860, H = 900, cx = 400, cy = 430, s = 10.5
@@ -455,7 +455,7 @@ function figCartamodello() {
   for (let k = 0; k < 8; k++) { const [x, y] = tr(g.stitch[2 * k]); b += dot(x, y, 4, C.purple) }
   b += L(cx - 10, cy, cx + 10, cy, { w: 1.4 }) + L(cx, cy - 10, cx, cy + 10, { w: 1.4 })
   b += T(cx + 8, cy + 22, 'centro', { size: 11, fill: C.muted })
-  // apertura per rivoltare
+  // turning opening
   const tip = g.stitch[0], val = g.stitch[1]
   const pa = [tip[0] + (val[0] - tip[0]) * 0.14, tip[1] + (val[1] - tip[1]) * 0.14]
   const pb = [tip[0] + (val[0] - tip[0]) * 0.86, tip[1] + (val[1] - tip[1]) * 0.86]
@@ -464,24 +464,24 @@ function figCartamodello() {
   b += L(ax - 7, ay - 7, ax + 7, ay + 7, { stroke: C.orange, w: 2 }) + L(bx - 7, by - 7, bx + 7, by + 7, { stroke: C.orange, w: 2 })
   b += T(690, 200, 'apertura per rivoltare', { size: 12, fill: C.orange, weight: 600 }) + T(690, 215, '(non cucire qui: ~10 cm)', { size: 11, fill: C.orange })
   b += L(720, 222, (ax + bx) / 2 + 8, (ay + by) / 2 - 6, { stroke: C.orange, w: 1, marker: 'arrM' })
-  // quote: diametro sotto
+  // dimensions: diameter below
   const [t0x] = tr([g.R, 0]), [t4x] = tr([-g.R, 0])
   const yd = cy + g.R * s + 34
   b += L(t4x, yd, t0x, yd, { stroke: C.muted, w: 1, marker: 'arrM', markerStart: 'arrM' })
   b += L(t4x, cy + 8, t4x, yd + 6, { stroke: C.line, w: 0.8, dash: '3 3' }) + L(t0x, cy + 8, t0x, yd + 6, { stroke: C.line, w: 0.8, dash: '3 3' })
   b += T(cx, yd + 20, `da punta a punta ${g.D} cm (raggio delle punte ${g.R.toFixed(1).replace('.', ',')} cm)`, { size: 12.5, anchor: 'middle' })
-  // lato del quadrato: sopra il quadrato dritto
+  // square side: above the upright square
   const [q1x, q1y] = tr([-g.a, g.a]), [q2x] = tr([g.a, g.a])
   b += L(q1x, q1y - 26, q2x, q1y - 26, { stroke: C.muted, w: 1, marker: 'arrM', markerStart: 'arrM' })
   b += T(q1x + 6, q1y - 32, `lato del quadrato ${(2 * g.a).toFixed(1).replace('.', ',')} cm`, { size: 12, fill: C.muted })
-  // raggio della valle
+  // valley radius
   const [vx, vy] = tr(g.stitch[3])
   b += L(cx, cy, vx, vy, { stroke: C.green, w: 1.2, marker: 'arrG' })
   b += T(cx + (vx - cx) * 0.55 - 8, cy + (vy - cy) * 0.55, `valle r = ${g.rv.toFixed(1).replace('.', ',')} cm`, { size: 12, fill: C.green, anchor: 'end' })
-  // lato punta-valle
+  // tip-to-valley edge
   const [e1x, e1y] = tr(g.stitch[9]), [e2x, e2y] = tr(g.stitch[10])
   b += T((e1x + e2x) / 2 - 12, (e1y + e2y) / 2 + 18, `lato ${g.edge.toFixed(1).replace('.', ',')} cm`, { size: 12, anchor: 'end', fill: C.purple })
-  // legenda
+  // legend
   const ly = 878
   b += T(24, ly - 26, `Area finita ${g.area.toFixed(3).replace('.', ',')} m² · perimetro ${g.perimeter.toFixed(2).replace('.', ',')} m · ogni strato si taglia da un quadrato di ${Math.ceil(g.cutSize)}×${Math.ceil(g.cutSize)} cm`, { size: 12, fill: C.muted })
   b += L(24, ly, 64, ly, { stroke: C.purple, w: 2.6 }) + T(70, ly + 4, 'linea di cucitura', { size: 12 })
@@ -491,14 +491,14 @@ function figCartamodello() {
 }
 
 // ---------------------------------------------------------------------------
-// 6. Passi di cucitura
+// 6. Sewing steps
 function figCucitura() {
   const W = 1000, H = 700
   let b = ''
   b += T(24, 30, 'Le quattro mosse della cucitura “a sacco”', { size: 17, weight: 600 })
   const panel = (x, y, n, title) => R(x, y, 470, 300, { fill: '#fbfbfd', stroke: C.faint, rx: 10 }) + Ci(x + 26, y + 26, 14, { fill: C.purple, stroke: 'none' }) + T(x + 26, y + 31, String(n), { size: 14, weight: 700, anchor: 'middle', fill: '#fff' }) + T(x + 48, y + 31, title, { size: 14.5, weight: 600 })
   const g = starGeometry(67, 1)
-  // 1: strati + mollette
+  // 1: layers + clips
   b += panel(20, 50, 1, 'Dritto contro dritto, mollette, segna l’apertura')
   {
     const cx = 245, cy = 204, s = 3.2, tr = ([x, y]) => [cx + s * x, cy - s * y]
@@ -509,7 +509,7 @@ function figCucitura() {
     b += T(380, 120, 'segni rossi =', { size: 11.5, fill: C.red }) + T(380, 134, 'inizio e fine', { size: 11.5, fill: C.red }) + T(380, 148, 'dell’apertura', { size: 11.5, fill: C.red })
     b += T(40, 336, 'Una molletta su ogni punta e ogni valle, poi una o due per lato.', { size: 11.5, fill: C.muted })
   }
-  // 2: cucitura con perni
+  // 2: seam with pins
   b += panel(510, 50, 2, 'Cuci a 1 cm dal bordo, gira sugli angoli')
   {
     const ox = 560, oy = 120
@@ -520,7 +520,7 @@ function figCucitura() {
     b += T(ox + 20, oy + 205, 'Punta: ruota di 90°. Valle: ruota di 45° nell’altro verso.', { size: 11.5, fill: C.muted })
     b += T(ox + 20, oy + 222, 'Punto zigzag stretto (largh. 0,8–1 mm, lungh. 2,5).', { size: 11.5, fill: C.muted })
   }
-  // 3: rifilare e incidere
+  // 3: trim and notch
   b += panel(20, 370, 3, 'Taglia le punte, incidi le valli')
   {
     const ox = 60, oy = 430
@@ -534,7 +534,7 @@ function figCucitura() {
     b += L(vx + 60, vy + 90, vx + 59, vy + 116, { stroke: C.red, w: 2.6 })
     b += T(vx - 10, vy + 160, 'incidi fino a 2 mm', { size: 11.5, fill: C.red }) + T(vx - 10, vy + 174, 'dalla cucitura, non oltre', { size: 11.5, fill: C.red })
   }
-  // 4: rivoltare e impunturare
+  // 4: turn and topstitch
   b += panel(510, 370, 4, 'Rivolta, spingi le punte, impuntura il bordo')
   {
     const cx = 745, cy = 522, s = 3.0, tr = ([x, y]) => [cx + s * x, cy - s * y]
@@ -547,7 +547,7 @@ function figCucitura() {
 }
 
 // ---------------------------------------------------------------------------
-// 7. Sezione degli strati
+// 7. Cross-section of the layers
 function figStrati() {
   const W = 1000, H = 490
   let b = ''
@@ -558,7 +558,7 @@ function figStrati() {
   b += layer(80, 14, C.lycra, 'Faccia A', 'lycra chiara 180–220 g/m²')
   b += layer(112, 22, '#f7f7f7', 'Diffusore', 'ovatta 2–3 mm o rete 3D', { x1: x1 - 40 })
   b += layer(152, 10, C.mesh, 'Anima', 'power mesh bianca')
-  // canali e raggi
+  // channels and spokes
   for (const cxp of [260, 520]) {
     b += P(`M${cxp - 26},${158} Q${cxp},${128} ${cxp + 26},${158}`, { stroke: C.purple, w: 2, fill: 'rgba(109,72,201,0.08)' })
     b += P(`M${cxp - 26},${158} Q${cxp},${188} ${cxp + 26},${158}`, { stroke: C.purple, w: 2, fill: 'rgba(109,72,201,0.08)' })
@@ -569,19 +569,19 @@ function figStrati() {
   }
   b += T(400, 212, 'canale = nastro cucito sull’anima con due cuciture a 8–9 mm; dentro scorre il raggio a doppia faccia', { size: 11.5, anchor: 'middle', fill: C.purple })
   b += layer(228, 22, '#f7f7f7', 'Diffusore', 'come sopra', { x1: x1 - 40 })
-  // faccia B con coperchio
+  // side B with lid
   b += R(x0 + 230, 268, x1 - x0 - 230, 14, { fill: C.lycra, stroke: C.line, sw: 1, rx: 3 }) + T(x1 + 12, 278, 'Faccia B', { size: 12, weight: 600 }) + T(x1 + 12, 292, 'lycra, con apertura', { size: 10.5, fill: C.muted }) + T(x1 + 12, 306, 'centrale', { size: 10.5, fill: C.muted })
   b += R(x0, 290, 270, 14, { fill: '#e3dcf6', stroke: C.purple, sw: 1.2, rx: 3 })
   b += T(x0 + 4, 324, 'coperchio centrale (doppio strato) sovrapposto 2 cm, chiuso da bottoni a pressione', { size: 11.5, fill: C.purple })
   b += Ci(x0 + 248, 283, 5, { fill: '#fff', stroke: C.purple, sw: 1.6 })
-  // tasca e batteria
+  // pocket and battery
   b += R(x0 + 70, 254, 110, 12, { fill: C.batt, stroke: C.ink, sw: 1, rx: 2 })
   b += T(x0 + 125, 246, 'batteria nella sua tasca', { size: 10.5, anchor: 'middle', fill: C.muted })
-  // cucitura del bordo
+  // edge seam
   b += L(x1 - 8, 72, x1 - 8, 312, { stroke: C.purple, w: 2, dash: '6 4' })
   b += T(x1 - 14, 345, 'cucitura del bordo: prende facce + anima', { size: 11.5, anchor: 'end', fill: C.purple })
   b += T(x1 - 14, 360, 'i diffusori si fermano 1,5 cm prima (meno spessore)', { size: 11.5, anchor: 'end', fill: C.muted })
-  // regole
+  // rules
   const rules = [
     'Il raggio è fissato solo dal lato del centro: in punta resta ~0,8 cm di gioco nel canale, così la lycra può allungarsi.',
     'Nessuna cucitura attraversa un canale: le impunture di trapunta (facoltative) stanno solo nelle valli.',
@@ -600,7 +600,7 @@ function figPov() {
   const cx = 230, cy = 255, s = 5.6
   for (let r = 6; r <= 31; r += 1.667) b += Ci(cx, cy, r * s, { stroke: C.faint, sw: 1 })
   for (let a = 0; a < 360; a += 5) { const x = cx + 31 * s * Math.cos(a * D), y = cy - 31 * s * Math.sin(a * D); b += L(cx + 6 * s * Math.cos(a * D), cy - 6 * s * Math.sin(a * D), x, y, { stroke: C.faint, w: 0.6 }) }
-  // un'immagine finta in coordinate polari: anello colorato + spirale
+  // a fake image in polar coordinates: coloured ring + spiral
   for (let a = 0; a < 360; a += 5) for (let i = 0; i < 16; i++) {
     const r = 6 + i * 1.667
     const on = (Math.sin((a * D) * 3 + r * 0.35) > 0.55) || (i === 15)
@@ -615,7 +615,7 @@ function figPov() {
   }
   b += P(`M${cx + 34 * s * Math.cos(60 * D)},${cy - 34 * s * Math.sin(60 * D)} A${34 * s},${34 * s} 0 0 0 ${cx + 34 * s * Math.cos(100 * D)},${cy - 34 * s * Math.sin(100 * D)}`, { stroke: C.ink, w: 1.6, marker: 'arr' })
   b += T(cx, 452, '8 raggi × 3 giri/s = ogni punto viene ridisegnato 24 volte al secondo', { size: 12, anchor: 'middle' })
-  // destra: risoluzione radiale
+  // right: radial resolution
   const x0 = 470
   b += T(x0, 80, 'Risoluzione e frequenza', { size: 15, weight: 600 })
   const rows = [
@@ -631,7 +631,7 @@ function figPov() {
     b += L(x0, y + 8, x0 + 500, y + 8, { stroke: C.faint, w: 1 })
   })
   b += T(x0, 222, '* 256 LED APA102/HD107S a 16 MHz; con HD108 (64 bit per LED) circa la metà.', { size: 11, fill: C.muted })
-  // sfalsamento
+  // staggering
   b += T(x0, 262, 'Sfalsare i raggi raddoppia gli anelli dell’immagine', { size: 14, weight: 600 })
   const sx = x0, sy = 282, pitch = 44
   b += R(sx, sy, 380, 18, { fill: '#2b2f38', stroke: 'none', rx: 3 })
@@ -676,6 +676,6 @@ save('fig-strati.svg', figStrati())
 save('fig-pov.svg', figPov())
 
 if (missingEn.size) {
-  console.error(`\nTesti senza traduzione inglese (aggiungili in figure-en.mjs):\n- ${[...missingEn].join('\n- ')}`)
+  console.error(`\nText with no English translation (add it to figure-en.mjs):\n- ${[...missingEn].join('\n- ')}`)
   process.exitCode = 1
 }

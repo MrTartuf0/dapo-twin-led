@@ -6,7 +6,7 @@ typedef int status_t;
 #define LSM6DS3_ACC_GYRO_OUTX_L_G 0x22
 #define LSM6DS3_ACC_GYRO_CTRL3_C 0x12
 struct SensorSettings { uint16_t accelRange, accelSampleRate, accelBandWidth, gyroRange, gyroSampleRate; uint8_t tempEnabled, accelFifoEnabled, gyroFifoEnabled; };
-// fornito dal test: dati veri in g e dps
+// provided by the test: true data in g and dps
 void simImu(float& ax,float& ay,float& az,float& gx,float& gy,float& gz);
 class LSM6DS3 { public:
   SensorSettings settings;

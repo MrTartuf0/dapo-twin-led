@@ -1,7 +1,7 @@
 {
   "name": "dapo-lab",
   "private": true,
-  "description": "Visualizzatore 3D e registratore di dati per il firmware DapoIMU",
+  "description": "3D viewer and data recorder for the DapoIMU firmware",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

@@ -2,7 +2,7 @@
   "name": "dapo-twin-guida",
   "private": true,
   "type": "module",
-  "description": "Figure SVG e PDF della guida di costruzione (docs/costruzione)",
+  "description": "SVG figures and PDFs of the build guide (docs/costruzione)",
   "scripts": {
     "figure": "node figure.mjs",
     "pdf": "node build.mjs",

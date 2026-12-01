@@ -1,7 +1,7 @@
-// Costruisce il PDF della guida: copertina + testo (da Markdown) + cartamodello 1:1 su A4.
-// Uso: node build.mjs        guida in italiano
-//      node build.mjs en     guida in inglese (build-guide.md, figure in img/en/)
-// Serve Chrome o Chromium; percorso in CHROME_PATH se non è standard.
+// Builds the guide PDF: cover + text (from Markdown) + 1:1 pattern on A4.
+// Usage: node build.mjs        Italian guide
+//        node build.mjs en     English guide (build-guide.md, figures in img/en/)
+// Needs Chrome or Chromium; set its path in CHROME_PATH if it is not in a standard place.
 import { readFileSync, writeFileSync, existsSync, mkdtempSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -16,7 +16,7 @@ const DOCS = join(HERE, '../../docs/costruzione')
 const VERSIONE = '0.1'
 const LANG = (process.argv[2] || process.env.GUIDE_LANG || 'it') === 'en' ? 'en' : 'it'
 
-// Testi fissi della copertina, dell'indice, del piè di pagina e del cartamodello, nelle due lingue.
+// Fixed text of the cover, contents, footer and pattern, in both languages.
 const S = {
   it: {
     md: 'guida-costruzione.md', out: 'dapo-twin-guida-costruzione.pdf', html: 'it', pdf: 'it-IT',
@@ -70,7 +70,7 @@ const chrome = process.env.CHROME_PATH || [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
 ].find((p) => existsSync(p))
-if (!chrome) throw new Error('Chrome non trovato: imposta CHROME_PATH')
+if (!chrome) throw new Error('Chrome not found: set CHROME_PATH')
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -78,7 +78,7 @@ const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,
 // ---------------------------------------------------------------------------
 // Markdown → HTML
 let md = readFileSync(MD, 'utf8')
-md = md.replace(/^# .*\n+\*\*(Versione|Version)[^\n]*\n+/, '') // titolo e versione stanno in copertina
+md = md.replace(/^# .*\n+\*\*(Versione|Version)[^\n]*\n+/, '') // title and version go on the cover
 const toc = []
 const marked = new Marked({ gfm: true })
 marked.use({
@@ -92,12 +92,12 @@ marked.use({
     paragraph({ tokens }) {
       if (tokens.length === 1 && tokens[0].type === 'image') {
         const t = tokens[0]
-        if (/fig-schema/.test(t.href)) // schema largo: pagina intera, ruotato
+        if (/fig-schema/.test(t.href)) // wide diagram: full page, rotated
           return `<figure class="ruota"><div class="ruota-in"><img src="${esc(t.href)}" alt="${esc(t.text)}"><figcaption>${esc(t.text)}</figcaption></div></figure>\n`
         return `<figure><img src="${esc(t.href)}" alt="${esc(t.text)}"><figcaption>${esc(t.text)}</figcaption></figure>\n`
       }
       const html = this.parser.parseInline(tokens)
-      const plain = html.replace(/<[^>]+>/g, '').trim() // anche "**Titolo:**" conta come frase che introduce un elenco
+      const plain = html.replace(/<[^>]+>/g, '').trim() // "**Title:**" also counts as a sentence introducing a list
       return plain.endsWith(':') ? `<p class="lead">${html}</p>\n` : `<p>${html}</p>\n`
     },
     table(token) {
@@ -112,7 +112,7 @@ marked.use({
 const body = marked.parse(md)
 
 // ---------------------------------------------------------------------------
-// Copertina con una stella stilizzata
+// Cover with a stylised star
 function coverStar() {
   const g = starGeometry(67, 0)
   const s = 4.2, c = 160
@@ -192,7 +192,7 @@ h1 { font-size: 40pt; margin: 6mm 0 2mm; font-weight: 700; }
 ${S.links}</div>
 </div></body></html>`
 
-// la prima parte (avvertenze + decisioni) e l'indice stanno all'inizio del testo
+// the first part (warnings + decisions) and the contents go at the start of the text
 const firstH2 = body.indexOf('<h2')
 const intro = body.slice(0, firstH2)
 const rest = body.slice(firstH2)
@@ -201,11 +201,11 @@ const mainHtml = `<!DOCTYPE html><html lang="${S.html}"><head><meta charset="utf
 <body><div class="intro">${intro}${tocHtml}</div>${rest}</body></html>`
 
 // ---------------------------------------------------------------------------
-// Cartamodello 1:1 su 4 fogli A4 (2 colonne × 2 righe), con sovrapposizione di 8 mm
+// 1:1 pattern on 4 A4 sheets (2 columns × 2 rows), with an 8 mm overlap
 function patternPages() {
   const g = starGeometry(67, 1)
   const SHEET = 360, TILE = 184, STEP = 176
-  const toSheet = ([x, y]) => [5 + x * 10, SHEET - 6 - y * 10] // cm → mm, y verso il basso
+  const toSheet = ([x, y]) => [5 + x * 10, SHEET - 6 - y * 10] // cm → mm, y pointing down
   const path = (pts, close) => pts.map((p, i) => { const [X, Y] = toSheet(p); return `${i ? 'L' : 'M'}${X.toFixed(2)},${Y.toFixed(2)}` }).join(' ') + (close ? ' Z' : '')
   const cut = [[0, 0], ...g.quarter.cut]
   const tip = g.stitch[0], val = g.stitch[1]
@@ -229,7 +229,7 @@ function patternPages() {
   art += `<text x="${cx + 40}" y="${cy - 54}" font-size="4.5">${S.pStitch}</text>`
   art += `<line x1="${cx + 40}" y1="${cy - 34}" x2="${cx + 120}" y2="${cy - 34}" stroke="#000" stroke-width="0.5" marker-end="url(#a)" marker-start="url(#a)"/>`
   art += `<text x="${cx + 40}" y="${cy - 38}" font-size="4">${S.pStretch}</text>`
-  // quadrato di controllo nell'angolo vuoto in alto a destra
+  // check square in the empty top-right corner
   art += `<rect x="290" y="20" width="50" height="50" fill="none" stroke="#000" stroke-width="0.4"/><text x="290" y="16" font-size="4">${S.pCheck}</text>`
   const tiles = [['A1', 0, 0], ['A2', STEP, 0], ['B1', 0, STEP], ['B2', STEP, STEP]]
   const marks = () => {

@@ -1,9 +1,9 @@
 /**
- * Connessione Bluetooth con la dapo vera (firmware firmware/DapoIMU).
- * Formato dei dati e protocollo di aggiornamento: docs/protocollo-dati.md.
+ * Bluetooth connection to the real dapo (firmware/DapoIMU).
+ * Data format and update protocol: docs/data-protocol.md.
  *
- * Lo stato è a livello di modulo: la connessione resta aperta passando dal simulatore
- * alla pagina Firmware e ritorno.
+ * The state lives at module level: the connection stays open when moving from the simulator
+ * to the Firmware page and back.
  */
 
 export const DAPO_SVC = 'a7f3c100-5d2e-4f8b-9e61-3c0d7b2a9e10'
@@ -14,10 +14,10 @@ export const OTA_SVC = 'a7f3c110-5d2e-4f8b-9e61-3c0d7b2a9e10'
 export const OTA_CTRL = 'a7f3c111-5d2e-4f8b-9e61-3c0d7b2a9e10'
 export const OTA_DATA = 'a7f3c112-5d2e-4f8b-9e61-3c0d7b2a9e10'
 
-/** un campione dell'IMU: quaternione (scheda → mondo, Z in alto), accelerazione in g, giroscopio in °/s */
+/** one IMU sample: quaternion (board → world, Z up), acceleration in g, gyroscope in °/s */
 export interface ImuSample { q: [number, number, number, number]; a: [number, number, number]; g: [number, number, number]; t: number }
 export interface BoardInfo { fw: string; ota: number; board?: string }
-export type OtaPhase = 'prepara' | 'cancella' | 'invia' | 'verifica' | 'riavvia' | 'fatto'
+export type OtaPhase = 'prepare' | 'erase' | 'send' | 'verify' | 'reboot' | 'done'
 export interface OtaProgress { phase: OtaPhase; sent: number; total: number; kbps: number }
 
 const connected = ref(false)
@@ -60,7 +60,7 @@ function onDisconnected() {
 
 async function connect() {
   lastError.value = ''
-  if (!bleSupported()) { lastError.value = 'Questo browser non ha Web Bluetooth: usa Chrome o Edge (computer o Android).'; return false }
+  if (!bleSupported()) { lastError.value = 'This browser has no Web Bluetooth: use Chrome or Edge (computer or Android).'; return false }
   connecting.value = true
   try {
     device = await (navigator as any).bluetooth.requestDevice({
@@ -78,7 +78,7 @@ async function connect() {
   }
 }
 
-/** (ri)apre la connessione con il dispositivo già scelto: serve anche dopo un aggiornamento */
+/** (re)opens the connection to the device already chosen: also needed after an update */
 async function openGatt() {
   server = await device.gatt.connect()
   deviceName.value = device.name || 'DapoIMU'
@@ -88,7 +88,7 @@ async function openGatt() {
   try {
     const raw = await (await svc.getCharacteristic(DAPO_INFO)).readValue()
     info.value = JSON.parse(new TextDecoder().decode(raw))
-  } catch { /* firmware precedente alla versione con "info" */ }
+  } catch { /* firmware older than the version with "info" */ }
   const data = await svc.getCharacteristic(DAPO_DATA)
   data.addEventListener('characteristicvaluechanged', onData)
   await data.startNotifications()
@@ -107,13 +107,13 @@ async function reconnect(tries = 8) {
 }
 
 function disconnect() {
-  try { if (device?.gatt?.connected) device.gatt.disconnect() } catch { /* già chiusa */ }
+  try { if (device?.gatt?.connected) device.gatt.disconnect() } catch { /* already closed */ }
   onDisconnected()
 }
 
-/** comandi del firmware: 'c' calibra giroscopio, 'r' livella, 'u' modalità OTA del bootloader */
+/** firmware commands: 'c' calibrates the gyroscope, 'r' levels, 'u' bootloader OTA mode */
 async function sendCommand(c: string) {
-  if (!cmdChar) throw new Error('Scheda non connessa')
+  if (!cmdChar) throw new Error('Board not connected')
   const b = new Uint8Array([c.charCodeAt(0)])
   if (cmdChar.writeValueWithoutResponse) await cmdChar.writeValueWithoutResponse(b)
   else await cmdChar.writeValue(b)
@@ -124,7 +124,7 @@ function onSample(fn: (s: ImuSample) => void) {
   return () => listeners.delete(fn)
 }
 
-/* ---------------- aggiornamento del firmware (servizio OTA nostro) ---------------- */
+/* ---------------- firmware update (our own OTA service) ---------------- */
 
 export function crc32(bytes: Uint8Array) {
   let c = 0xFFFFFFFF
@@ -136,18 +136,18 @@ export function crc32(bytes: Uint8Array) {
 }
 
 const OTA_ERRORS: Record<number, string> = {
-  1: 'il firmware è troppo grande per l\'aggiornamento via Bluetooth',
-  2: 'la scheda non era pronta per questo passo',
-  3: 'controllo CRC fallito',
-  4: 'errore nella cancellazione della flash'
+  1: 'the firmware is too large for the Bluetooth update',
+  2: 'the board was not ready for this step',
+  3: 'CRC check failed',
+  4: 'flash erase error'
 }
 
 async function updateFirmware(image: Uint8Array, onProgress: (p: OtaProgress) => void) {
-  if (!server?.connected) throw new Error('Scheda non connessa')
-  if (info.value && image.length > info.value.ota) throw new Error(`Firmware di ${image.length} byte: la scheda ne accetta al massimo ${info.value.ota}`)
+  if (!server?.connected) throw new Error('Board not connected')
+  if (info.value && image.length > info.value.ota) throw new Error(`The firmware is ${image.length} bytes: the board accepts at most ${info.value.ota}`)
   otaBusy.value = true
   const svc = await server.getPrimaryService(OTA_SVC).catch(() => {
-    throw new Error('Questo firmware non ha ancora l\'aggiornamento via Bluetooth: la prima volta aggiorna via USB (file .uf2).')
+    throw new Error('This firmware doesn\'t have the Bluetooth update yet: the first time, update over USB (.uf2 file).')
   })
   const ctrl = await svc.getCharacteristic(OTA_CTRL)
   const data = await svc.getCharacteristic(OTA_DATA)
@@ -164,18 +164,18 @@ async function updateFirmware(image: Uint8Array, onProgress: (p: OtaProgress) =>
 
   const u32 = (b: Uint8Array, at: number) => (b[at] | b[at + 1] << 8 | b[at + 2] << 16 | b[at + 3] << 24) >>> 0
   const op = (c: string) => c.charCodeAt(0)
-  /** aspetta una notifica con il codice indicato; un errore 'E' interrompe tutto */
+  /** waits for a notification with the given code; an 'E' error stops everything */
   async function expect(code: string, timeoutMs: number) {
     const until = performance.now() + timeoutMs
     for (;;) {
       const i = notes.findIndex(n => n[0] === op(code) || n[0] === op('E'))
       if (i >= 0) {
         const n = notes.splice(0, i + 1)[i]
-        if (n[0] === op('E')) throw new Error('La scheda ha rifiutato l\'aggiornamento: ' + (OTA_ERRORS[n[1]] ?? `codice ${n[1]}`))
+        if (n[0] === op('E')) throw new Error('The board rejected the update: ' + (OTA_ERRORS[n[1]] ?? `code ${n[1]}`))
         return n
       }
       const left = until - performance.now()
-      if (left <= 0) throw new Error('La scheda non risponde (troppo lontana o spenta?)')
+      if (left <= 0) throw new Error('The board is not responding (too far away or switched off?)')
       await new Promise<void>(r => { wake = r; setTimeout(r, Math.min(left, 250)) })
       wake = null
     }
@@ -194,7 +194,7 @@ async function updateFirmware(image: Uint8Array, onProgress: (p: OtaProgress) =>
     const report = (phase: OtaPhase, sent: number) =>
       onProgress({ phase, sent, total: pad, kbps: sent / 1024 / Math.max(0.001, (performance.now() - t0) / 1000) })
 
-    report('cancella', 0)
+    report('erase', 0)
     await write([op('B'), ...le(size), ...le(crc)])
     let off = u32(await expect('K', 60000), 1)
 
@@ -208,21 +208,21 @@ async function updateFirmware(image: Uint8Array, onProgress: (p: OtaProgress) =>
       }
       await write([op('Q')])
       off = u32(await expect('K', 8000), 1)
-      report('invia', off)
+      report('send', off)
     }
 
-    report('verifica', pad)
+    report('verify', pad)
     await write([op('V')])
     const v = await expect('V', 15000)
-    if (v[1] !== 1) throw new Error('Il firmware ricevuto non corrisponde (CRC): niente è stato cambiato, riprova')
+    if (v[1] !== 1) throw new Error('The firmware received does not match (CRC): nothing was changed, try again')
 
-    report('riavvia', pad)
+    report('reboot', pad)
     await write([op('A')])
     await expect('A', 5000)
-    // la scheda copia il firmware e si riavvia: la connessione cade da sola
+    // the board copies the firmware and reboots: the connection drops by itself
     await new Promise(r => setTimeout(r, 4000))
     const ok = await reconnect()
-    report('fatto', pad)
+    report('done', pad)
     return ok
   } finally {
     ctrl.removeEventListener('characteristicvaluechanged', onNote)

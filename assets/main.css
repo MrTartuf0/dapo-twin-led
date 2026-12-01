@@ -34,7 +34,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 input[type="range"] { width: 100%; accent-color: var(--accent); }
 
-/* stella a 8 punte: due quadrati ruotati di 45° */
+/* 8-point star: two squares rotated by 45° */
 :root {
   --star: polygon(50% 0%, 64.64% 14.64%, 85.36% 14.64%, 85.36% 35.36%, 100% 50%, 85.36% 64.64%, 85.36% 85.36%, 64.64% 85.36%, 50% 100%, 35.36% 85.36%, 14.64% 85.36%, 14.64% 64.64%, 0% 50%, 14.64% 35.36%, 14.64% 14.64%, 35.36% 14.64%);
 }

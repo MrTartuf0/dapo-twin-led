@@ -1,4 +1,4 @@
-# Test del firmware sul computer: make
+# Firmware tests on the computer: make
 CXX ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable
 FW := ../../firmware/DapoIMU

@@ -1,18 +1,18 @@
 /**
- * Da dove arriva il movimento della dapo nel simulatore:
- *   fisica   il modello fisico di DapoViewer (flick, pinch, boomerang…)
- *   gesture  movimenti predefiniti, per provare un design senza avere la scheda
- *   live     la dapo vera via Bluetooth (firmware DapoIMU)
- *   file     una registrazione CSV del Dapo Lab
+ * Where the dapo's motion in the simulator comes from:
+ *   physics  DapoViewer's physical model (flick, pinch, boomerang…)
+ *   gesture  predefined motions, to try a design without having the board
+ *   live     the real dapo over Bluetooth (DapoIMU firmware)
+ *   file     a CSV recording from the Dapo Lab
  *
- * Tutte le sorgenti esterne danno la stessa cosa: un quaternione (tessuto → mondo con Z in alto),
- * accelerazione (g), giroscopio (°/s) e un'altezza stimata (m) per i lanci.
+ * All external sources give the same thing: a quaternion (fabric → world with Z up),
+ * acceleration (g), gyroscope (°/s) and an estimated height (m) for tosses.
  */
 import type { ImuSample } from './useDapoBle'
 
 export type Quat = [number, number, number, number]
 export type Vec3 = [number, number, number]
-export type MotionMode = 'fisica' | 'gesture' | 'live' | 'file'
+export type MotionMode = 'physics' | 'gesture' | 'live' | 'file'
 export interface MotionPose { q: Quat; a: Vec3; g: Vec3; height: number; inFlight: boolean }
 interface Frame { t: number; q: Quat; a: Vec3; g: Vec3 }
 export interface Clip { id: string; name: string; frames: Frame[]; duration: number; flights: [number, number][] }
@@ -20,7 +20,7 @@ export interface Clip { id: string; name: string; frames: Frame[]; duration: num
 const D2R = Math.PI / 180
 const G = 9.81
 
-/* ---------------- quaternioni ---------------- */
+/* ---------------- quaternions ---------------- */
 export const qmul = (a: Quat, b: Quat): Quat => [
   a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
   a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
@@ -43,30 +43,30 @@ function slerp(a: Quat, b: Quat, f: number): Quat {
   const th = Math.acos(d), s = Math.sin(th), ka = Math.sin((1 - f) * th) / s, kb = Math.sin(f * th) / s
   return [a[0] * ka + b[0] * kb, a[1] * ka + b[1] * kb, a[2] * ka + b[2] * kb, a[3] * ka + b[3] * kb]
 }
-/** rotazione attorno alla verticale del mondo, per "Zero" */
+/** rotation around the world's vertical, for "Zero" */
 function yawOf(q: Quat) {
   let f = rotate(q, [1, 0, 0]), off = 0
   if (Math.hypot(f[0], f[1]) < 0.3) { f = rotate(q, [0, 1, 0]); off = -Math.PI / 2 }
   return Math.atan2(f[1], f[0]) + off
 }
 
-/* ---------------- gesture predefinite ---------------- */
-// Ogni gesture descrive nel tempo: giri/s, inclinazione del piano, precessione, ribaltamento,
-// se è in volo e i colpi (in g). Da qui si ricavano quaternione, giroscopio e accelerometro
-// come li misurerebbe la scheda (a 4 cm dal centro), con un po' di rumore.
+/* ---------------- predefined gestures ---------------- */
+// Each gesture describes over time: revolutions/s, tilt of the plane, precession, flip,
+// whether it is in the air and the impacts (in g). From these we derive the quaternion, gyroscope and accelerometer
+// as the board would measure them (4 cm from the centre), with a little noise.
 interface Kin { rps: number; tilt: number; prec: number; flip: number; air: boolean; hit: number }
 type KinFn = (t: number) => Kin
 const smooth = (u: number) => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u)
 
 const GESTURES: { id: string; name: string; duration: number; kin: KinFn }[] = [
   {
-    id: 'spin', name: 'Spin sul dito', duration: 8,
+    id: 'spin', name: 'Spin on the finger', duration: 8,
     kin: t => ({ rps: 3 + 0.15 * Math.sin(t * 0.8), tilt: 0.06 + 0.03 * Math.sin(t * 1.7), prec: t * 0.6, flip: 0, air: false, hit: 0 })
   },
   {
-    id: 'flick', name: 'Flick e lancio', duration: 6.5,
+    id: 'flick', name: 'Flick and toss', duration: 6.5,
     kin: t => {
-      const up = smooth((t - 0.8) / 0.35)                                   // flick: spin da 0 a 3,5 giri/s
+      const up = smooth((t - 0.8) / 0.35)                                   // flick: spin from 0 to 3.5 rev/s
       let rps = 3.5 * up, tilt = 0.03 + 0.22 * up * Math.exp(-Math.max(0, t - 1.1) * 2.5) * Math.abs(Math.sin(t * 9))
       const air = t > 2.0 && t < 2.62
       const hit = t >= 2.62 && t < 2.66 ? 4.5 : 0
@@ -75,7 +75,7 @@ const GESTURES: { id: string; name: string; duration: number; kin: KinFn }[] = [
     }
   },
   {
-    id: 'flip', name: 'Lancio con flip', duration: 6,
+    id: 'flip', name: 'Toss with flip', duration: 6,
     kin: t => {
       let flip = 0, air = false, hit = 0
       if (t > 1.4 && t < 2.1) { air = true; flip = Math.PI * smooth((t - 1.4) / 0.7) } else if (t >= 2.1) flip = Math.PI
@@ -86,11 +86,11 @@ const GESTURES: { id: string; name: string; duration: number; kin: KinFn }[] = [
     }
   },
   {
-    id: 'wobble', name: 'Wobble (rallenta)', duration: 7,
+    id: 'wobble', name: 'Wobble (slowing down)', duration: 7,
     kin: t => ({ rps: Math.max(0.5, 2 - t * 0.2), tilt: 0.1 + 0.3 * smooth(t / 5), prec: t * 2.4, flip: 0, air: false, hit: 0 })
   },
   {
-    id: 'ruota', name: 'Ruota verticale', duration: 6,
+    id: 'wheel', name: 'Vertical wheel', duration: 6,
     kin: t => ({ rps: 1.6, tilt: Math.PI / 2 * smooth(t / 0.8) + 0.05 * Math.sin(t * 1.3), prec: 0.4 * Math.sin(t * 0.5), flip: 0, air: false, hit: 0 })
   }
 ]
@@ -130,7 +130,7 @@ let gestureCache: Clip[] | null = null
 export function gestureClips(): Clip[] {
   if (gestureCache) return gestureCache
   const clips = GESTURES.map(g => synthesize(g.id, g.name, g.duration, g.kin))
-  // sequenza completa: tutte di fila, per vedere un design "in azione" senza fare niente
+  // full sequence: all of them in a row, to see a design "in action" without doing anything
   const all: Frame[] = [], flights: [number, number][] = []
   let t0 = 0
   for (const c of clips) {
@@ -138,11 +138,11 @@ export function gestureClips(): Clip[] {
     for (const [a, b] of c.flights) flights.push([a + t0, b + t0])
     t0 += c.duration + 0.01
   }
-  gestureCache = [{ id: 'mix', name: 'Sequenza completa', frames: all, duration: t0, flights }, ...clips]
+  gestureCache = [{ id: 'mix', name: 'Full sequence', frames: all, duration: t0, flights }, ...clips]
   return gestureCache
 }
 
-/* ---------------- registrazioni del Dapo Lab (CSV) ---------------- */
+/* ---------------- Dapo Lab recordings (CSV) ---------------- */
 function detectFlights(frames: Frame[]): [number, number][] {
   const out: [number, number][] = []
   let start = -1
@@ -159,7 +159,7 @@ export function parseDapoCsv(text: string, fileName: string): Clip[] {
   const head = lines.shift()?.split(',').map(s => s.trim()) ?? []
   const col = (n: string) => head.indexOf(n)
   const need = ['t_s', 'ax_g', 'ay_g', 'az_g', 'gx_dps', 'gy_dps', 'gz_dps', 'qw', 'qx', 'qy', 'qz']
-  if (need.some(n => col(n) < 0)) throw new Error('Non sembra un CSV del Dapo Lab (mancano colonne come t_s, qw…)')
+  if (need.some(n => col(n) < 0)) throw new Error('This doesn\'t look like a Dapo Lab CSV (columns such as t_s, qw… are missing)')
   const groups = new Map<string, { label: string; frames: Frame[] }>()
   for (const l of lines) {
     const p = l.split(',')
@@ -177,14 +177,14 @@ export function parseDapoCsv(text: string, fileName: string): Clip[] {
     const t0 = frames[0].t
     for (const f of frames) f.t -= t0
     const duration = frames[frames.length - 1].t
-    clips.push({ id: `${fileName}#${key}`, name: `${label || 'sessione'} (${key}) · ${duration.toFixed(1)} s`, frames, duration, flights: detectFlights(frames) })
+    clips.push({ id: `${fileName}#${key}`, name: `${label || 'session'} (${key}) · ${duration.toFixed(1)} s`, frames, duration, flights: detectFlights(frames) })
   }
-  if (!clips.length) throw new Error('Nessuna sessione valida nel file')
+  if (!clips.length) throw new Error('No valid session in the file')
   return clips
 }
 
-/* ---------------- stato condiviso ---------------- */
-const mode = ref<MotionMode>('fisica')
+/* ---------------- shared state ---------------- */
+const mode = ref<MotionMode>('physics')
 const clipId = ref('mix')
 const playing = ref(true)
 const speed = ref(1)
@@ -193,7 +193,7 @@ const fileClips = shallowRef<Clip[]>([])
 let yawOff: Quat = [1, 0, 0, 0]
 let lastWall = 0
 
-// dapo vero
+// real dapo
 let liveSample: ImuSample | null = null
 let liveFlightStart = -1, liveLastFlight = 0.6, liveLanded = -1, liveHeightAtLanding = 0
 let unsubscribe: (() => void) | null = null
@@ -217,7 +217,7 @@ function clipHeight(c: Clip, t: number) {
   return { h: 0, air: false }
 }
 
-/** posa del momento (null in modalità fisica) */
+/** current pose (null in physics mode) */
 function pose(now: number): MotionPose | null {
   const dtWall = lastWall ? Math.min(0.1, (now - lastWall) / 1000) : 0
   lastWall = now
@@ -234,8 +234,8 @@ function pose(now: number): MotionPose | null {
     if (!s) return null
     const age = (now - s.t) / 1000
     const q = age > 0 && age < 0.06 ? integrate(s.q, s.g, age) : s.q
-    // altezza: l'IMU non misura la posizione. In volo seguiamo una parabola lunga quanto il lancio precedente,
-    // all'atterraggio torniamo giù in fretta.
+    // height: the IMU doesn't measure position. In the air we follow a parabola as long as the previous toss,
+    // and on landing we come back down quickly.
     const an = Math.hypot(...s.a)
     const tNow = now / 1000
     if (an < 0.35) { if (liveFlightStart < 0) liveFlightStart = tNow }
@@ -277,7 +277,7 @@ async function loadCsv(file: File) {
   return list.length
 }
 
-/** riallinea la rotazione attorno alla verticale: la punta +X guarda verso destra */
+/** realigns the rotation around the vertical: the +X tip points to the right */
 function zero() {
   const p = pose(performance.now())
   if (!p) return

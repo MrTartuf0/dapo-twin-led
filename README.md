@@ -1,163 +1,168 @@
 # ✦ Dapo Twin
 
 [![CI](https://github.com/MrTartuf0/dapo-twin-led/actions/workflows/ci.yml/badge.svg)](https://github.com/MrTartuf0/dapo-twin-led/actions/workflows/ci.yml)
-[![Sito](https://img.shields.io/badge/sito-dapo--twin--led.netlify.app-4fd1c5)](https://dapo-twin-led.netlify.app)
+[![Site](https://img.shields.io/badge/site-dapo--twin--led.netlify.app-4fd1c5)](https://dapo-twin-led.netlify.app)
 [![Firmware](https://img.shields.io/github/v/release/MrTartuf0/dapo-twin-led?label=firmware)](https://github.com/MrTartuf0/dapo-twin-led/releases/latest)
 
-**Prova online: https://dapo-twin-led.netlify.app** · [Firmware](https://dapo-twin-led.netlify.app/firmware) · [Lab](https://dapo-twin-led.netlify.app/lab/) · [Release del firmware](https://github.com/MrTartuf0/dapo-twin-led/releases)
+**Try it online: https://dapo-twin-led.netlify.app** · [Firmware](https://dapo-twin-led.netlify.app/firmware) · [Lab](https://dapo-twin-led.netlify.app/lab/) · [Build guide (PDF)](https://dapo-twin-led.netlify.app/guide/dapo-twin-build-guide.pdf) · [Firmware releases](https://github.com/MrTartuf0/dapo-twin-led/releases)
 
-La dapo (la stella di stoffa a 8 punte che si fa girare sul dito) e il suo gemello digitale.
-Carichi un design, lo guardi girare nel simulatore con flick, lanci e trick; poi prendi la **dapo vera**,
-con dentro una Seeed XIAO nRF52840 Sense, e sono i tuoi movimenti reali a muovere il design sullo schermo.
-In arrivo: LED cuciti a raggi che reagiscono al movimento e un modello TinyML che riconosce i trick.
+The dapo (the 8-point fabric star you spin on your finger) and its digital twin.
+Load a design and watch it spin in the simulator with flicks, tosses and tricks; then pick up the **real dapo**,
+with a Seeed XIAO nRF52840 Sense inside, and your actual moves drive the design on screen.
+Coming next: LEDs sewn along spokes that react to motion, and a TinyML model that recognises tricks.
 
-## Le parti
+## The parts
 
-| Parte | Dove | Stato |
+| Part | Where | Status |
 |---|---|---|
-| **Simulatore**: design fronte/retro, fisica di flick, lancio, pinch, boomerang | radice (Nuxt 3) | ✅ |
-| **Firmware IMU**: orientamento, invio dati via USB e Bluetooth | `firmware/DapoIMU` | ✅ compila e passa il test simulato · ⏳ da provare sulla scheda |
-| **Dapo Lab**: 3D dal vivo, grafici, registrazione dataset, anteprima LED | `tools/dapo-lab` → `/lab` | ✅ funziona con la Demo e con i dati del firmware simulato |
-| **Aggiornamento firmware**: dal browser via Bluetooth, dal telefono, via USB | `/firmware`, `firmware/DapoIMU/DapoOTA.*` | ✅ testato in simulazione · ⏳ da provare sulla scheda |
-| **Sito e release**: deploy su Netlify, binari del firmware nelle Release | `.github/workflows/ci.yml` | ✅ |
-| **Provare i design**: fisica, gesture predefinite, dapo vero via Bluetooth, registrazioni CSV | `components/MotionPanel.vue`, `composables/useMotion.ts` | ✅ |
-| **LED simulati sopra il design**, accesi o spenti a parte (raggi o bordo, 9 effetti) | `components/LedPanel.vue`, `utils/leds.ts` | ✅ |
-| **LED reattivi** e **TinyML** | `firmware/`, `data/` | ⏳ |
+| **Simulator**: front/back designs, physics of flick, toss, pinch, boomerang | root (Nuxt 3) | ✅ |
+| **IMU firmware**: orientation, data over USB and Bluetooth | `firmware/DapoIMU` | ✅ builds and passes the simulated test · ⏳ to be tried on the board |
+| **Dapo Lab**: live 3D, charts, dataset recording, LED preview | `tools/dapo-lab` → `/lab` | ✅ works with the Demo and with data from the simulated firmware |
+| **Firmware update**: from the browser over Bluetooth, from a phone, over USB | `/firmware`, `firmware/DapoIMU/DapoOTA.*` | ✅ tested in simulation · ⏳ to be tried on the board |
+| **Site and releases**: Netlify deploy, firmware binaries in the Releases | `.github/workflows/ci.yml` | ✅ |
+| **Trying designs**: physics, preset gestures, real dapo over Bluetooth, CSV recordings | `components/MotionPanel.vue`, `composables/useMotion.ts` | ✅ |
+| **Simulated LEDs over the design**, switched on and off separately (spokes or edge, 9 effects) | `components/LedPanel.vue`, `utils/leds.ts` | ✅ |
+| **Reactive LEDs** and **TinyML** | `firmware/`, `data/` | ⏳ |
 
-Il lavoro da fare è nelle [issue](../../issues).
+The work still to do is in the [issues](../../issues).
 
-## Struttura
+## Layout
 
 ```
-pages/ components/ composables/   sito Nuxt: simulatore (/) e aggiornamento firmware (/firmware)
-public/designs/                   design di default
-firmware/DapoIMU/                 sketch Arduino per la XIAO (IMU, filtro di orientamento, USB + BLE)
-tools/dapo-lab/                   strumento per la scheda: dapo-lab.html pronto da aprire + sorgenti
-tests/firmware-sim/               test del firmware sul computer, con sensori simulati
-tools/guida/                      figure e PDF della guida di costruzione
-docs/                             hardware, LED, tessuto, formato dei dati
-docs/costruzione/                 guida di costruzione: elettronica, saldature, cucito, costi (+ PDF)
-data/                             dataset registrati con il Dapo Lab
+pages/ components/ composables/   Nuxt site: simulator (/) and firmware update (/firmware)
+public/designs/                   default designs
+firmware/DapoIMU/                 Arduino sketch for the XIAO (IMU, orientation filter, USB + BLE)
+tools/dapo-lab/                   board tool: dapo-lab.html ready to open + its sources
+tests/firmware-sim/               firmware tests on the computer, with simulated sensors
+tools/guida/                      figures and PDF of the build guide
+docs/                             hardware, LEDs, fabric, data format
+docs/costruzione/                 build guide: electronics, soldering, sewing, costs (+ PDF), in English and Italian
+data/                             datasets recorded with the Dapo Lab
 ```
 
-## Provare un design
-Carica fronte e retro nella barra a sinistra, poi scegli da dove arriva il movimento:
+## Trying a design
+Load the front and the back in the left sidebar, then choose where the motion comes from:
 
-| Movimento | Per chi | Cosa fa |
+| Motion | For | What it does |
 |---|---|---|
-| **Fisica** | tutti | il modello fisico: flick, lancio, giro di dito, pinch verticale, boomerang |
-| **Gesture** | chi non ha la scheda | movimenti predefiniti che girano da soli: spin sul dito, flick e lancio, lancio con flip, wobble, ruota verticale, oppure tutti di fila |
-| **Dapo vero** | chi ha la dapo con la XIAO | i tuoi movimenti, dal vivo via Bluetooth (Chrome o Edge) |
-| **Registrazione** | tutti | un CSV del Dapo Lab, rigiocato con il design attivo (play, pausa, velocità) |
+| **Physics** | everyone | the physical model: flick, toss, finger spin, vertical pinch, boomerang |
+| **Gestures** | anyone without the board | preset moves that play by themselves: spin on the finger, flick and toss, toss with flip, wobble, vertical wheel, or all of them in a row |
+| **Real dapo** | anyone with the XIAO dapo | your own moves, live over Bluetooth (Chrome or Edge) |
+| **Recording** | everyone | a Dapo Lab CSV, replayed with the active design (play, pause, speed) |
 
-I **LED** si accendono a parte, così lo stesso design si prova su una dapo con o senza luci:
-disposizione a raggi o sul bordo, nove effetti, diffusione nel tessuto e modalità "al buio".
-La logica degli effetti è in `utils/leds.ts`, uguale a quella del Dapo Lab.
+The **LEDs** are switched on separately, so the same design can be tried on a dapo with or without lights:
+spoke or edge layout, nine effects, diffusion in the fabric and a "dark" mode.
+The effect logic lives in `utils/leds.ts`, the same as in the Dapo Lab.
 
-## Il sito
-Ogni push su `main` (e ogni tag) pubblica il sito su Netlify; ogni pull request ha la sua anteprima,
-con il link scritto nei commenti della PR.
+## The site
+Every push to `main` (and every tag) publishes the site on Netlify; every pull request gets its own preview,
+with the link posted in the PR comments.
 
-| Percorso | Cosa c'è |
+| Path | What's there |
 |---|---|
-| `/` | simulatore: design, fisica, trick |
-| `/firmware` | aggiornare la dapo: Bluetooth dal browser, telefono (bootloader), USB |
+| `/` | simulator: designs, physics, tricks |
+| `/firmware` | updating the dapo: Bluetooth from the browser, phone (bootloader), USB |
 | `/lab/` | Dapo Lab |
-| `/guida/dapo-twin-guida-costruzione.pdf` | la guida di costruzione in PDF, con il cartamodello 1:1 |
-| `/firmware/latest.json`, `latest.bin`, `*.uf2`, `*-dfu.zip` | il firmware costruito dallo stesso commit del sito |
+| `/guide/dapo-twin-build-guide.pdf` | the build guide as a PDF, with the 1:1 sewing pattern (Italian: `/guide/dapo-twin-guida-costruzione.pdf`) |
+| `/firmware/latest.json`, `latest.bin`, `*.uf2`, `*-dfu.zip` | the firmware built from the same commit as the site |
 
-### Configurare Netlify (una volta)
-1. Su Netlify: **Add new site → Deploy manually**, trascina una cartella qualsiasi, poi in *Site configuration*
-   rinomina il sito in `dapo-twin-led` (se il nome è preso, aggiorna i link di questo README).
-2. Copia il **Site ID** (*Site configuration → General*) e crea un **Personal access token**
+### Setting up Netlify (once)
+1. On Netlify: **Add new site → Deploy manually**, drop in any folder, then under *Site configuration*
+   rename the site to `dapo-twin-led` (if the name is taken, update the links in this README).
+   If the site is linked to the repository instead, stop Netlify's own builds
+   (*Build & deploy → Continuous deployment → Stop builds*): the CI is what publishes it.
+2. Copy the **Site ID** (*Site configuration → General*) and create a **Personal access token**
    (*User settings → Applications*).
-3. Su GitHub: *Settings → Secrets and variables → Actions* → aggiungi `NETLIFY_SITE_ID` e `NETLIFY_AUTH_TOKEN`.
-4. Su GitHub, nella pagina del repo: ⚙️ accanto ad *About* → *Website* = `https://dapo-twin-led.netlify.app`.
+3. On GitHub: *Settings → Secrets and variables → Actions* → add `NETLIFY_SITE_ID` and `NETLIFY_AUTH_TOKEN`.
+4. On GitHub, on the repo page: ⚙️ next to *About* → *Website* = `https://dapo-twin-led.netlify.app`.
 
-Senza i segreti la CI fa tutto il resto e salta solo la pubblicazione.
+Without the secrets the CI does everything else and only skips publishing.
 
-### Pubblicare una versione del firmware
+### Publishing a firmware version
 ```bash
 git tag v0.2.0 && git push origin v0.2.0
 ```
-La CI compila con la versione `v0.2.0`, crea la [Release](https://github.com/MrTartuf0/dapo-twin-led/releases)
-con `.uf2` (USB), `.bin` (browser), `-dfu.zip` (telefono), `.hex` e `firmware.json`, e pubblica il sito
-con quel firmware nella pagina `/firmware`.
+or, on GitHub, *Releases → Draft a new release* with a new tag `v0.2.0` on `main`.
+The CI builds with version `v0.2.0`, creates the [Release](https://github.com/MrTartuf0/dapo-twin-led/releases)
+(or fills in the one created on GitHub) with `.uf2` (USB), `.bin` (browser), `-dfu.zip` (phone), `.hex` and
+`firmware.json`, and publishes the site with that firmware on the `/firmware` page.
 
-## Avvio
+## Getting started
 
-### Simulatore
+### Simulator
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm run generate   # build statica in .output/public
+npm run generate   # static build in .output/public
 ```
 
 ### Firmware
-1. Arduino IDE → Preferenze → URL aggiuntive:
+1. Arduino IDE → Preferences → Additional boards manager URLs:
    `https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json`
-2. Gestore schede: **Seeed nRF52 mbed-enabled Boards** → scheda **XIAO nRF52840 Sense**
-   (nelle versioni recenti il nome finisce con "(No Updates)": è quella giusta).
-3. Gestore librerie: **Seeed Arduino LSM6DS3** (non *Arduino_LSM6DS3*) e **ArduinoBLE**.
-4. Carica `firmware/DapoIMU/DapoIMU.ino`. All'accensione tieni la dapo ferma ~1 s (LED rosso = calibrazione).
+2. Boards manager: **Seeed nRF52 mbed-enabled Boards** → board **XIAO nRF52840 Sense**
+   (in recent versions the name ends with "(No Updates)": that is the right one).
+3. Library manager: **Seeed Arduino LSM6DS3** (not *Arduino_LSM6DS3*) and **ArduinoBLE**.
+4. Upload `firmware/DapoIMU/DapoIMU.ino`. When it powers on, hold the dapo still for ~1 s (red LED = calibrating).
 
-Senza Arduino IDE: scarica il `.uf2` dalla [Release](https://github.com/MrTartuf0/dapo-twin-led/releases/latest),
-tocca due volte il reset della XIAO e trascina il file sul disco `XIAO-SENSE`. Da lì in poi si aggiorna
-anche senza cavo, dalla pagina `/firmware` del sito.
+Without the Arduino IDE: download the `.uf2` from the [Release](https://github.com/MrTartuf0/dapo-twin-led/releases/latest),
+double-tap the XIAO's reset button and drag the file onto the `XIAO-SENSE` drive. From then on it can also be
+updated without a cable, from the site's `/firmware` page.
 
-LED della scheda: rosso = calibrazione, verde lampeggiante = in attesa, blu = Bluetooth connesso,
-viola lampeggiante = aggiornamento in corso.
+Board LED: red = calibrating, blinking green = waiting, blue = Bluetooth connected,
+blinking purple = update in progress.
 
 ### Dapo Lab
-Apri `tools/dapo-lab/dapo-lab.html` con **Chrome o Edge** su computer e premi **USB** o **Bluetooth**
-(la scheda si chiama `DapoIMU`); **Demo** funziona anche senza scheda. Se il Bluetooth non parte con il
-file aperto dal disco: `cd tools/dapo-lab && python3 -m http.server` e apri `http://localhost:8000/dapo-lab.html`.
+Open `tools/dapo-lab/dapo-lab.html` with **Chrome or Edge** on a computer and press **USB** or **Bluetooth**
+(the board is called `DapoIMU`); **Demo** works without a board too. If Bluetooth does not start with the
+file opened from disk: `cd tools/dapo-lab && python3 -m http.server` and open `http://localhost:8000/dapo-lab.html`.
 
-## Sviluppo
+## Development
 
 ```bash
-# test del firmware sul PC: orientamento (spin a 3 giri/s, centrifuga, rumore, bias)
-# e aggiornamento via Bluetooth (pacchetti persi, CRC, copia, impostazioni del bootloader)
+# firmware tests on the PC: orientation (spin at 3 rev/s, centrifugal force, noise, bias)
+# and Bluetooth update (lost packets, CRC, copy, bootloader settings)
 make -C tests/firmware-sim
 
-# dopo aver modificato tools/dapo-lab/src/ ricostruisci la pagina
+# after changing tools/dapo-lab/src/, rebuild the page
 cd tools/dapo-lab && npm install && npm run build
 ```
 
-La CI (GitHub Actions, `.github/workflows/ci.yml`) su ogni pull request, su `main` e sui tag:
-compila il firmware e prepara i binari, esegue i test simulati, ricostruisce il Dapo Lab, fa la build del
-sito, lo pubblica su Netlify e, sui tag `v*`, crea la Release del firmware.
+The CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every pull request, on `main` and on tags:
+it builds the firmware and prepares the binaries, runs the simulated tests, rebuilds the Dapo Lab, builds the
+site, publishes it on Netlify and, on `v*` tags, creates the firmware Release.
 
-## Documentazione
-- [Guida di costruzione e analisi](docs/costruzione/guida-costruzione.md): elettronica, saldature, cucito da zero,
-  materiali, costi e vendita ([PDF con il cartamodello 1:1](docs/costruzione/dapo-twin-guida-costruzione.pdf))
-- [Hardware, LED e tessuto](docs/hardware.md)
-- [Formato dei dati e comandi](docs/protocollo-dati.md)
+## Documentation
+- [Build guide and analysis](docs/costruzione/build-guide.md): electronics, soldering, sewing from scratch,
+  materials, costs and selling ([PDF with the 1:1 sewing pattern](docs/costruzione/dapo-twin-build-guide.pdf)).
+  Also in Italian: [guida di costruzione](docs/costruzione/guida-costruzione.md)
+  ([PDF](docs/costruzione/dapo-twin-guida-costruzione.pdf)).
+- [Hardware, LEDs and fabric](docs/hardware.md)
+- [Data format and commands](docs/data-protocol.md)
 
-## Il simulatore nel dettaglio
+## The simulator in detail
 
-Simulatore Nuxt 3 del dapo (⌀ 67 cm, ~400 g): carica i design dei due lati e guarda flick, lancio, atterraggio sulle dita e spin.
+Nuxt 3 simulator of the dapo (⌀ 67 cm, ~400 g): load the designs for both sides and watch the flick, the toss, the landing on the fingers and the spin.
 
-### Come si usa
-- **Click sul dapo / Spazio / "Flick + lancio"**: rotazione di polso + lancio in alto, ricade per gravità sulla mano.
-- **Shift+click / "Solo flick"**: rilancia lo spin tenendolo in mano.
-- **P / "Pinch verticale"**: la stella gira come una ruota nel piano verticale, sempre con la stessa faccia esposta. La mano pinza un punto del tessuto a metà raggio (non il centro né i bordi) mentre gira e lo tiene fermo: la stella continua per inerzia attorno alla pinza (il centro oscilla attorno alla mano) mentre la torsione cresce e la frena — senza fermarla: poco prima dell'arresto viene lanciata con un arco basso all'altra mano, che pinza al volo e rifà lo stesso, avanti e indietro finché non lo spegni. Solo animazione (torsione + ammucchiamento attorno alla pinza nel vertex shader).
-- **B / "Boomerang"**: dalla posizione sul dito, il dapo parte verso sinistra girando in orizzontale, si allontana e rientra da destra lungo un'ellisse (inclinandosi nella curva come un vero boomerang) e torna sul dito.
-- **F / "Gira lato"**: mostra l'altro design.
-- Pannello *Impostazioni fisica*: spin dato dal flick (giri/s), altezza lancio (cm), attrito delle dita, stabilizzazione giroscopica.
+### How to use it
+- **Click on the dapo / Space / "Flick + toss"**: wrist flick + upward toss, it falls back onto the hand under gravity.
+- **Shift+click / "Flick only"**: restarts the spin while keeping it in the hand.
+- **P / "Vertical pinch"**: the star turns like a wheel in the vertical plane, always with the same side facing out. While it spins, the hand pinches a point of the fabric half-way along the radius (not the centre, not the edges) and holds it still: the star keeps turning around the pinch by inertia (its centre swings around the hand) while the twist builds up and slows it down — without stopping it: just before it stalls it is tossed in a low arc to the other hand, which catches it with a pinch and does the same, back and forth until you switch it off. Animation only (twist + fabric bunching around the pinch, in the vertex shader).
+- **B / "Boomerang"**: from the finger, the dapo leaves to the left spinning flat, flies away and comes back from the right along an ellipse (banking into the turn like a real boomerang) and lands back on the finger.
+- **F / "Flip side"**: shows the other design.
+- *Physics settings* panel: spin from the flick (rev/s), toss height (cm), finger friction, gyroscopic stabilisation.
 
-### Design
-Qualsiasi immagine (SVG, PNG, JPG, WebP…) viene rasterizzata nel browser a 1024 px e ritagliata dalla forma del dapo (due quadrati a 45°). I design sono salvati in IndexedDB. Il design di default è `public/designs/spider.png`.
+### Designs
+Any image (SVG, PNG, JPG, WebP…) is rasterised in the browser at 1024 px and cut to the dapo's shape (two squares at 45°). Designs are saved in IndexedDB. The default design is `public/designs/spider.png`.
 
-### Modello fisico (unità SI)
-- Momento d'inerzia `I ≈ 0.45·m·r²`; flick = impulso angolare concentrato nello scatto finale del polso, con nutazione iniziale che lo spin smorza (effetto giroscopico, nutazione a ≈2ω come per un disco sottile).
-- Lancio con `v = √(2gh)`, g = 9.81; l'atterraggio fa cedere il tessuto sulle dita e ruba ~10 % dello spin.
-- Resistenza dell'aria allo spin (quadratica + lineare) e coppia d'attrito costante delle dita in mano.
-- Tessuto appoggiato su un dito (zona di contatto 2,5 cm): da fermo drappeggia a cono con pieghe, si distende in volo o oltre ~115 rpm; all'atterraggio cede e poi si riassesta.
-- Giro di dito (D): il dito orbita (raggio e velocità regolabili) e trascina lo spin per attrito (`dω/dt = k(Ω−ω)`); il centro del tessuto quasi non si sposta, è il cono di drappeggio a seguire il dito. Senza giro di dito lo spin cala per attrito del dito e aria.
+### Physical model (SI units)
+- Moment of inertia `I ≈ 0.45·m·r²`; the flick is an angular impulse concentrated in the final snap of the wrist, with an initial nutation that the spin damps out (gyroscopic effect, nutation at ≈2ω as for a thin disc).
+- Toss with `v = √(2gh)`, g = 9.81; the landing makes the fabric sag over the fingers and takes ~10 % of the spin.
+- Air drag on the spin (quadratic + linear) and a constant friction torque from the fingers in the hand.
+- Fabric resting on one finger (2.5 cm contact area): at rest it drapes into a cone with folds, it stretches out in flight or above ~115 rpm; on landing it sags and then settles again.
+- Finger spin (D): the finger orbits (adjustable radius and speed) and drags the spin by friction (`dω/dt = k(Ω−ω)`); the fabric centre barely moves, it is the draped cone that follows the finger. Without the finger spin, the spin dies down from finger friction and air.
 
-### Rendering / prestazioni
-WebGL puro (nessuna libreria): una mesh 40×40 (3200 triangoli) deformata nel vertex shader — drappeggio continuo attorno al punto d'appoggio, pieghe radiali, distensione centrifuga. Il ritaglio a stella e l'antialiasing del bordo sono nel fragment shader (distanza firmata), il retro usa la seconda texture. Due texture raster da 1024 px con mipmap: gira anche su telefoni modesti.
+### Rendering / performance
+Plain WebGL (no libraries): a 40×40 mesh (3200 triangles) deformed in the vertex shader — continuous draping around the support point, radial folds, centrifugal stretching. The star-shaped cut and the edge antialiasing are in the fragment shader (signed distance), the back side uses the second texture. Two 1024 px raster textures with mipmaps: it runs even on modest phones.
 
-### Editor della cornice
-Caricando un'immagine si apre l'editor: trascina per spostare, rotella/slider per zoom, slider per rotazione, "Riempi" / "Tutta dentro". "Applica" rasterizza un PNG 1024×1024 ritagliato a stella.
+### Frame editor
+Loading an image opens the editor: drag to move, wheel/slider to zoom, slider to rotate, "Fill" / "Fit inside". "Apply" rasterises a 1024×1024 PNG cut to the star shape.
