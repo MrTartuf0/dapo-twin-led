@@ -4200,9 +4200,22 @@ async function connectBle() {
     await data.startNotifications();
     setConnected('ble'); setStatus('Bluetooth connected', 'ok'); log('Connected to ' + (device.name || 'DapoIMU'));
   } catch (e) {
-    if (e.name !== 'NotFoundError') { log('Bluetooth: ' + e.message); setStatus('Bluetooth error', 'err'); }
+    const msg = bleErrorMessage(e);
+    if (msg) { log('Bluetooth: ' + msg); setStatus('Bluetooth error', 'err'); }
     else setStatus('not connected');
   }
+}
+
+// Browsers report a disabled Web Bluetooth or a switched-off adapter with the same
+// NotFoundError as a closed device chooser: only the latter stays silent ('').
+function bleErrorMessage(e) {
+  const msg = String((e && e.message) || e || '');
+  if (e && e.name === 'NotFoundError' && /cancel/i.test(msg)) return '';
+  if (/adapter/i.test(msg)) return 'Bluetooth is off or missing on this computer: turn it on and try again.';
+  if (/globally disabled/i.test(msg) || (e && e.name === 'NotFoundError' && navigator.brave)) {
+    return 'Bluetooth is turned off in this browser. In Brave: open brave://flags, set "Web Bluetooth API" to Enabled and relaunch. Or use Chrome or Edge.';
+  }
+  return msg;
 }
 
 async function sendCmd(ch) {
