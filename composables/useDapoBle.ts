@@ -58,6 +58,21 @@ function onDisconnected() {
   hz.value = 0
 }
 
+/**
+ * Text to show when connecting fails ('' when the user just closed the device chooser).
+ * Browsers report a disabled Web Bluetooth or a switched-off adapter with the same
+ * NotFoundError as a cancelled chooser, so the message tells them apart.
+ */
+export function bleErrorMessage(err: any): string {
+  const msg = String(err?.message || err || '')
+  if (err?.name === 'NotFoundError' && /cancel/i.test(msg)) return ''
+  if (/adapter/i.test(msg)) return 'Bluetooth is off or missing on this computer: turn it on and try again.'
+  if (/globally disabled/i.test(msg) || (err?.name === 'NotFoundError' && (navigator as any).brave)) {
+    return 'Bluetooth is turned off in this browser. In Brave: open brave://flags, set "Web Bluetooth API" to Enabled and relaunch. Or use Chrome or Edge.'
+  }
+  return msg
+}
+
 async function connect() {
   lastError.value = ''
   if (!bleSupported()) { lastError.value = 'This browser has no Web Bluetooth: use Chrome or Edge (computer or Android).'; return false }
@@ -71,7 +86,7 @@ async function connect() {
     await openGatt()
     return true
   } catch (err: any) {
-    if (err?.name !== 'NotFoundError') lastError.value = err?.message || String(err)
+    lastError.value = bleErrorMessage(err)
     return false
   } finally {
     connecting.value = false
