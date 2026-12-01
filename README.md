@@ -1,10 +1,10 @@
 # ✦ Dapo Twin
 
 [![CI](https://github.com/MrTartuf0/dapo-twin-led/actions/workflows/ci.yml/badge.svg)](https://github.com/MrTartuf0/dapo-twin-led/actions/workflows/ci.yml)
-[![Site](https://img.shields.io/badge/site-dapo--twin--led.netlify.app-4fd1c5)](https://dapo-twin-led.netlify.app)
+[![Site](https://img.shields.io/badge/site-dapo--twin.netlify.app-4fd1c5)](https://dapo-twin.netlify.app)
 [![Firmware](https://img.shields.io/github/v/release/MrTartuf0/dapo-twin-led?label=firmware)](https://github.com/MrTartuf0/dapo-twin-led/releases/latest)
 
-**Try it online: https://dapo-twin-led.netlify.app** · [Firmware](https://dapo-twin-led.netlify.app/firmware) · [Lab](https://dapo-twin-led.netlify.app/lab/) · [Build guide (PDF)](https://dapo-twin-led.netlify.app/guide/dapo-twin-build-guide.pdf) · [Firmware releases](https://github.com/MrTartuf0/dapo-twin-led/releases)
+**Try it online: https://dapo-twin.netlify.app** · [Firmware](https://dapo-twin.netlify.app/firmware) · [Lab](https://dapo-twin.netlify.app/lab/) · [Build guide (PDF)](https://dapo-twin.netlify.app/guide/dapo-twin-build-guide.pdf) · [Firmware releases](https://github.com/MrTartuf0/dapo-twin-led/releases)
 
 The dapo (the 8-point fabric star you spin on your finger) and its digital twin.
 Load a design and watch it spin in the simulator with flicks, tosses and tricks; then pick up the **real dapo**,
@@ -68,13 +68,13 @@ with the link posted in the PR comments.
 
 ### Setting up Netlify (once)
 1. On Netlify: **Add new site → Deploy manually**, drop in any folder, then under *Site configuration*
-   rename the site to `dapo-twin-led` (if the name is taken, update the links in this README).
+   rename the site to `dapo-twin` (if the name is taken, update the links in this README and in `tools/guida/build.mjs`).
    If the site is linked to the repository instead, stop Netlify's own builds
    (*Build & deploy → Continuous deployment → Stop builds*): the CI is what publishes it.
 2. Copy the **Site ID** (*Site configuration → General*) and create a **Personal access token**
    (*User settings → Applications*).
 3. On GitHub: *Settings → Secrets and variables → Actions* → add `NETLIFY_SITE_ID` and `NETLIFY_AUTH_TOKEN`.
-4. On GitHub, on the repo page: ⚙️ next to *About* → *Website* = `https://dapo-twin-led.netlify.app`.
+4. On GitHub, on the repo page: ⚙️ next to *About* → *Website* = `https://dapo-twin.netlify.app`.
 
 Without the secrets the CI does everything else and only skips publishing.
 
