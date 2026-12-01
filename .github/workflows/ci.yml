@@ -169,7 +169,9 @@ jobs:
           else
             ARGS="--prod"
           fi
-          npx --yes netlify-cli@27 deploy --dir site --site "$NETLIFY_SITE_ID" --auth "$NETLIFY_AUTH_TOKEN" \
+          # --no-build: the "site" job has already built everything; without it the CLI would run
+          # the build command from the Netlify project settings, which needs the Nuxt dependencies
+          npx --yes netlify-cli@27 deploy --no-build --dir site --site "$NETLIFY_SITE_ID" --auth "$NETLIFY_AUTH_TOKEN" \
             --message "$MSG" $ARGS --json > deploy.json
           URL=$(python3 -c "import json;d=json.load(open('deploy.json'));print(d.get('url') if '--prod' in '$ARGS' else d.get('deploy_url'))")
           echo "url=$URL" >> "$GITHUB_OUTPUT"
