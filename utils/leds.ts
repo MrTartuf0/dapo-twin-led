@@ -1,33 +1,33 @@
 /**
- * LED simulati sulla dapo: disposizioni, effetti e disegno della "luce" in una texture
- * che il simulatore somma al design. Gli effetti sono gli stessi del Dapo Lab
- * (tools/dapo-lab/src/app.js): qui si prototipa la logica che poi andrà sulla scheda.
+ * Simulated LEDs on the dapo: layouts, effects and drawing of the "light" into a texture
+ * that the simulator adds to the design. The effects are the same as in the Dapo Lab
+ * (tools/dapo-lab/src/app.js): this is where the logic that will later run on the board is prototyped.
  */
 
-export type LedLayoutName = 'raggi' | 'bordo'
+export type LedLayoutName = 'spokes' | 'edge'
 export type LedEffectName = 'speed' | 'tacho' | 'rings' | 'spiral' | 'pov' | 'world' | 'gravity' | 'toss' | 'solid'
 
 export const LED_LAYOUTS: { id: LedLayoutName; label: string }[] = [
-  { id: 'raggi', label: 'Raggi: 8 × 16 LED' },
-  { id: 'bordo', label: 'Bordo: 96 LED' }
+  { id: 'spokes', label: 'Spokes: 8 × 16 LEDs' },
+  { id: 'edge', label: 'Edge: 96 LEDs' }
 ]
 export const LED_EFFECTS: { id: LedEffectName; label: string }[] = [
-  { id: 'speed', label: 'Velocità → colore' },
-  { id: 'tacho', label: 'Tachimetro sui raggi' },
-  { id: 'rings', label: 'Anelli + onda alla presa' },
-  { id: 'spiral', label: 'Spirale ferma nel mondo' },
-  { id: 'pov', label: 'POV: cuore fermo nell\'aria' },
-  { id: 'world', label: 'Arco fermo nel mondo' },
-  { id: 'gravity', label: 'Fuoco verso il basso' },
-  { id: 'toss', label: 'Lanci e prese' },
-  { id: 'solid', label: 'Luce fissa (per vedere la diffusione)' }
+  { id: 'speed', label: 'Speed → colour' },
+  { id: 'tacho', label: 'Tachometer on the spokes' },
+  { id: 'rings', label: 'Rings + wave on catch' },
+  { id: 'spiral', label: 'Spiral fixed in the world' },
+  { id: 'pov', label: 'POV: heart fixed in the air' },
+  { id: 'world', label: 'Arc fixed in the world' },
+  { id: 'gravity', label: 'Fire pointing down' },
+  { id: 'toss', label: 'Tosses and catches' },
+  { id: 'solid', label: 'Steady light (to see the diffusion)' }
 ]
 
-/** un LED: posizione nel piano del tessuto (m), distanza normalizzata dal centro e angoli */
+/** one LED: position in the fabric plane (m), normalised distance from the centre and angles */
 export interface Led {
   x: number; y: number; i: number; n: number
   rn: number; angB: number
-  // aggiornati a ogni fotogramma
+  // updated on every frame
   angW: number; u: number; v: number; zw: number
 }
 
@@ -40,9 +40,9 @@ function finish(pts: [number, number][]): Led[] {
   }))
 }
 
-/** R = raggio punta–centro della dapo (m) */
+/** R = tip-to-centre radius of the dapo (m) */
 export function makeLayout(name: LedLayoutName, R: number): Led[] {
-  if (name === 'raggi') {
+  if (name === 'spokes') {
     const pts: [number, number][] = []
     const r0 = 0.07, r1 = R - 0.025
     for (let s = 0; s < 8; s++) {
@@ -51,7 +51,7 @@ export function makeLayout(name: LedLayoutName, R: number): Led[] {
     }
     return finish(pts)
   }
-  // bordo: 96 LED distribuiti sul contorno a 16 lati della stella
+  // edge: 96 LEDs spread along the star's 16-sided outline
   const rIn = R * Math.SQRT1_2 / Math.cos(Math.PI / 8)
   const P: [number, number][] = []
   for (let i = 0; i < 16; i++) { const r = (i % 2 ? rIn : R) * 0.97, a = i * Math.PI / 8; P.push([r * Math.cos(a), r * Math.sin(a)]) }
@@ -70,7 +70,7 @@ export function makeLayout(name: LedLayoutName, R: number): Led[] {
 export interface LedContext { rpm: number; inFlight: boolean; sinceImpact: number; R: number }
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 
-/** colore di un LED in HSL (0..1). Stessa logica di ledEffect() nel Dapo Lab. */
+/** colour of one LED in HSL (0..1). Same logic as ledEffect() in the Dapo Lab. */
 export function ledEffect(mode: LedEffectName, d: Led, t: number, ctx: LedContext): [number, number, number] {
   const spin = Math.abs(ctx.rpm)
   switch (mode) {
@@ -120,11 +120,11 @@ export function ledEffect(mode: LedEffectName, d: Led, t: number, ctx: LedContex
 }
 
 /**
- * Aggiorna gli angoli "nel mondo" dei LED. rot: matrice 3×3 (righe) che porta un punto del tessuto
- * nel riferimento del mondo con Z in alto. u, v sono la posizione vista di fronte, ferma nel mondo.
+ * Updates the LEDs' "world" angles. rot: 3×3 matrix (rows) that takes a point of the fabric
+ * into the world frame with Z up. u, v are the position seen from the front, fixed in the world.
  */
 export function updateWorld(leds: Led[], rot: number[]) {
-  const nx = rot[2], ny = rot[5], nz = rot[8]                 // normale del tessuto nel mondo
+  const nx = rot[2], ny = rot[5], nz = rot[8]                 // fabric normal in the world
   let rx = 1, ry = 0, rz = 0, dot = nx
   if (Math.abs(dot) > 0.9) { rx = 0; ry = 1; dot = ny }
   let e1x = rx - dot * nx, e1y = ry - dot * ny, e1z = rz - dot * nz
@@ -147,8 +147,8 @@ function hsl(h: number, s: number, l: number): [number, number, number] {
 }
 
 /**
- * Disegna la luce dei LED nella texture (coordinate del tessuto: u = x/R/2 + 1/2).
- * diffuse: quanto la luce si allarga nel tessuto (m).
+ * Draws the LEDs' light into the texture (fabric coordinates: u = x/R/2 + 1/2).
+ * diffuse: how far the light spreads in the fabric (m).
  */
 export function paintLeds(ctx: CanvasRenderingContext2D, leds: Led[], colors: [number, number, number][], R: number, diffuse: number) {
   const S = ctx.canvas.width

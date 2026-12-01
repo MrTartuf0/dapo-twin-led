@@ -1,75 +1,75 @@
-# Hardware, LED e tessuto
+# Hardware, LEDs and fabric
 
-Appunti di progetto. Le scelte segnate **da decidere** hanno una issue aperta.
-Le decisioni prese, con schemi, saldature, cucito e costi, sono nella
-[guida di costruzione](costruzione/guida-costruzione.md).
+Design notes. Choices marked **to be decided** have an open issue.
+The decisions already made, with diagrams, soldering, sewing and costs, are in the
+[build guide](costruzione/build-guide.md) (Italian: [guida di costruzione](costruzione/guida-costruzione.md)).
 
-## La dapo di riferimento
-Le dapo in commercio sono stelle a 8 punte (due quadrati sovrapposti) di circa 65–69 cm da punta a punta,
-350–370 g, fatte di più strati di lycra o cotone + elastan cuciti a mano, con un cordoncino (piping) sul bordo.
-Il nostro budget di peso, elettronica compresa, è quindi intorno ai 350–400 g.
+## The reference dapo
+Dapos on the market are 8-point stars (two overlapping squares) about 65–69 cm from tip to tip,
+350–370 g, made of several layers of lycra or cotton + elastane sewn by hand, with a cord (piping) along the edge.
+Our weight budget, electronics included, is therefore around 350–400 g.
 
-## Scheda: Seeed XIAO nRF52840 Sense
-- IMU **LSM6DS3TR-C** (accelerometro + giroscopio, niente magnetometro), microfono PDM, Bluetooth LE, ricarica LiPo.
-- Core Arduino: **Seeed nRF52 mbed-enabled Boards** (Seeed lo consiglia per IMU e TinyML).
-- Il firmware imposta **±16 g** e **±2000 °/s** a 416 Hz: con i ±2 g di default l'accelerometro satura appena la dapo gira.
-  2000 °/s ≈ 5,5 giri/s; oltre, il Dapo Lab mostra un avviso.
-- Senza magnetometro la rotazione attorno alla verticale (yaw) deriva lentamente: pulsante **Zero** nel Dapo Lab.
+## Board: Seeed XIAO nRF52840 Sense
+- **LSM6DS3TR-C** IMU (accelerometer + gyroscope, no magnetometer), PDM microphone, Bluetooth LE, LiPo charging.
+- Arduino core: **Seeed nRF52 mbed-enabled Boards** (Seeed recommends it for the IMU and TinyML).
+- The firmware sets **±16 g** and **±2000 °/s** at 416 Hz: with the default ±2 g the accelerometer saturates as soon as the dapo spins.
+  2000 °/s ≈ 5.5 rev/s; above that, the Dapo Lab shows a warning.
+- With no magnetometer the rotation around the vertical (yaw) drifts slowly: **Zero** button in the Dapo Lab.
 
-### Orientamento durante lo spin
-Durante spin e lanci l'accelerometro misura centrifuga o caduta libera, non la gravità.
-Il filtro (Mahony) quindi usa l'accelerometro solo quando |a| ≈ 1 g **e** la rotazione è sotto 300 °/s;
-il resto del tempo integra il giroscopio in modo esatto. Il bias del giroscopio si calibra all'avvio e si
-riaggiusta da solo quando la dapo è ferma. Nel test simulato (10 s a 3 giri/s, scheda a 5 cm dal centro)
-l'errore d'inclinazione resta sotto 1°.
+### Orientation during the spin
+During spins and tosses the accelerometer measures centrifugal force or free fall, not gravity.
+So the filter (Mahony) only uses the accelerometer when |a| ≈ 1 g **and** the rotation is below 300 °/s;
+the rest of the time it integrates the gyro exactly. The gyro bias is calibrated at startup and
+re-adjusts itself whenever the dapo is still. In the simulated test (10 s at 3 rev/s, board 5 cm from the centre)
+the tilt error stays below 1°.
 
-### Flash e aggiornamenti
-| Indirizzi | Contenuto |
+### Flash and updates
+| Addresses | Content |
 |---|---|
-| 0x00000 – 0x27000 | MBR e spazio della SoftDevice (gestiti dal bootloader) |
-| 0x27000 – 0x8A000 | firmware DapoIMU (max 396 KB; oggi circa 343 KB) |
-| 0x8A000 – 0xED000 | staging per l'aggiornamento via Bluetooth dal browser |
-| 0xF4000 – 0x100000 | bootloader Adafruit (UF2, seriale, OTA), impostazioni a 0xFF000 |
+| 0x00000 – 0x27000 | MBR and SoftDevice space (managed by the bootloader) |
+| 0x27000 – 0x8A000 | DapoIMU firmware (max 396 KB; about 343 KB today) |
+| 0x8A000 – 0xED000 | staging for the Bluetooth update from the browser |
+| 0xF4000 – 0x100000 | Adafruit bootloader (UF2, serial, OTA), settings at 0xFF000 |
 
-Se il firmware supera 396 KB (per esempio con un modello TinyML grosso) l'aggiornamento dal browser
-non ci sta più: restano la modalità OTA del bootloader (comando `u` + nRF Connect) e l'USB (`.uf2`).
+If the firmware grows beyond 396 KB (for example with a large TinyML model) the browser update
+no longer fits: the bootloader OTA mode (`u` command + nRF Connect) and USB (`.uf2`) remain.
 
-## Disposizione: LED a raggi
-- **8 raggi** verso le punte, da ~7 cm a ~30 cm dal centro, 16 LED per raggio (≈ 65 LED/m) → 128 LED, ~2 m di striscia.
-- Il **centro resta libero** per il dito. Scheda e batteria su un anello a ~5 cm, **da parti opposte** per il bilanciamento.
-- I raggi sono dritti: le strisce devono piegarsi solo fuori dal piano (lo fanno bene). In un canale cucito,
-  fissate solo dal lato del centro, così possono scorrere quando la lycra si allunga.
-- **8 raggi o 4?** Per le immagini POV ogni raggio ridisegna l'immagine: a 3 giri/s, 8 raggi = 24 passaggi al secondo
-  per punto, 4 raggi = 12 (sfarfalla). Per effetti di solo colore bastano 4.
+## Layout: LEDs along spokes
+- **8 spokes** towards the tips, from ~7 cm to ~30 cm from the centre, 16 LEDs per spoke (≈ 65 LEDs/m) → 128 LEDs, ~2 m of strip.
+- The **centre stays free** for the finger. Board and battery on a ring at ~5 cm, **on opposite sides** for balance.
+- The spokes are straight: the strips only need to bend out of plane (which they do well). In a sewn channel,
+  fixed only at the centre end, so they can slide when the lycra stretches.
+- **8 spokes or 4?** For POV images every spoke redraws the image: at 3 rev/s, 8 spokes = 24 passes per second
+  for each point, 4 spokes = 12 (it flickers). For colour-only effects 4 are enough.
 
-### Tipo di LED — deciso (guida, sezione 2.3)
-APA102-2020 da 4 mm per i prototipi, HD107S-2020 (o HD108) su circuito flessibile nella versione 2.
+### LED type — decided (guide, section 2.3)
+4 mm APA102-2020 for the prototypes, HD107S-2020 (or HD108) on a flexible circuit in version 2.
 
 | | APA102 / SK9822 | WS2812 / SK6812 |
 |---|---|---|
-| Fili dati | dati + clock | solo dati |
-| Velocità di aggiornamento | molto alta | ~30 µs per LED (128 LED ≈ 3,8 ms → ~260 fps) |
-| PWM | veloce: niente scie tratteggiate | lento: a luminosità media le punte (5–6 m/s) lasciano tratteggi |
-| Adatti al POV | ✅ | ⚠️ al limite |
+| Data wires | data + clock | data only |
+| Refresh speed | very high | ~30 µs per LED (128 LEDs ≈ 3.8 ms → ~260 fps) |
+| PWM | fast: no dashed trails | slow: at medium brightness the tips (5–6 m/s) leave dashes |
+| Suited to POV | ✅ | ⚠️ borderline |
 
-### Una faccia o due — deciso: due (guida, sezione 2.4)
-Due strisce schiena contro schiena per raggio, in un'unica catena a zig-zag: 8 × 2 × 16 = 256 LED.
-Il consumo dipende dal tetto di corrente del firmware; la corrente a riposo raddoppia e si toglie con un MOSFET.
+### One side or two — decided: two (guide, section 2.4)
+Two strips back to back on each spoke, in a single zig-zag chain: 8 × 2 × 16 = 256 LEDs.
+The power draw depends on the firmware current cap; the idle current doubles and is cut with a MOSFET.
 
-## Elettrica
-- LED alimentati **direttamente dalla LiPo**, non dal 3,3 V della XIAO, con un interruttore a MOSFET.
-- 256 LED 2020 al bianco pieno ≈ 5 A: **limite di corrente nel firmware** (circa 1 A con 2 × 600 mAh).
-- Una sola catena a zig-zag (2 pin: SPI SCK e MOSI) con **2× SN74LV1T34** alimentati dalla linea LED.
-  Il 74AHCT125 va bene solo con i LED a 5 V: con la LiPo (3,0–4,2 V) è fuori specifica.
-- Le saldature sull'anello sono il punto debole: fissare i cavi, termorestringente, imbottitura al centro.
+## Electrical
+- LEDs powered **straight from the LiPo**, not from the XIAO's 3.3 V, through a MOSFET switch.
+- 256 2020 LEDs at full white ≈ 5 A: **current limit in the firmware** (about 1 A with 2 × 600 mAh).
+- A single zig-zag chain (2 pins: SPI SCK and MOSI) with **2× SN74LV1T34** powered from the LED rail.
+  The 74AHCT125 is only fine with 5 V LEDs: on the LiPo (3.0–4.2 V) it is out of spec.
+- The solder joints on the ring are the weak point: strain-relieve the wires, heat-shrink, padding at the centre.
 
-## Tessuto
-- **Lycra/elastan** come le dapo vere (stesso comportamento in rotazione), in **colore chiaro e opaco** sopra i LED:
-  bianco, panna, pastello. Stampata o scura blocca la luce. Prova rapida: torcia del telefono dietro al tessuto.
-- Conta più la **distanza LED–tessuto** che il tipo di stoffa: 2 strati esterni + un velo di ovatta o rete
-  distanziatrice 3D in mezzo, invece di 4 strati di lycra. Tiene i LED staccati e attutisce le prese.
-- Il **ripstop di nylon bianco** diffonde bene anche a contatto, ma non è elastico: cambierebbe il feeling.
+## Fabric
+- **Lycra/elastane** like real dapos (same behaviour when spinning), in a **light, opaque colour** over the LEDs:
+  white, cream, pastel. Printed or dark fabric blocks the light. Quick test: phone torch behind the fabric.
+- The **LED-to-fabric distance** matters more than the type of cloth: 2 outer layers + a thin layer of wadding or 3D
+  spacer mesh in between, instead of 4 layers of lycra. It keeps the LEDs away from the fabric and cushions the catches.
+- **White nylon ripstop** diffuses well even in contact, but it does not stretch: it would change the feel.
 
-## Prima di saldare
-Prototipo meccanico: cucire strisce finte della stessa larghezza in una dapo vecchia e verificare che
-si apra, giri e si lanci come prima. Le strisce fanno da "stecche d'ombrello".
+## Before soldering
+Mechanical prototype: sew dummy strips of the same width into an old dapo and check that it still
+opens, spins and tosses as before. The strips act like "umbrella ribs".

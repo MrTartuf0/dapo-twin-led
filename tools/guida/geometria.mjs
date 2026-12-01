@@ -1,16 +1,16 @@
-// Geometria della dapo: stella a 8 punte formata da due quadrati ruotati di 45°.
-// Coordinate in cm, origine al centro, asse y verso l'alto, vertici in senso antiorario.
+// Dapo geometry: an 8-point star made of two squares rotated by 45°.
+// Coordinates in cm, origin at the centre, y axis pointing up, vertices counter-clockwise.
 
 const D2R = Math.PI / 180
 
-/** Sposta un poligono (antiorario) di `d` cm verso l'esterno (d < 0 verso l'interno), giunti a spigolo vivo. */
+/** Offsets a (counter-clockwise) polygon by `d` cm outwards (d < 0 inwards), with sharp corners. */
 export function offsetPolygon(pts, d) {
   const n = pts.length
   const lines = []
   for (let i = 0; i < n; i++) {
     const p = pts[i], q = pts[(i + 1) % n]
     const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy)
-    const nx = dy / len, ny = -dx / len // normale esterna per un poligono antiorario
+    const nx = dy / len, ny = -dx / len // outward normal for a counter-clockwise polygon
     lines.push({ p: [p[0] + nx * d, p[1] + ny * d], v: [dx, dy] })
   }
   const out = []
@@ -24,13 +24,13 @@ export function offsetPolygon(pts, d) {
 }
 
 /**
- * @param {number} D diametro da punta a punta della linea di cucitura (cm)
- * @param {number} seam margine di cucitura (cm)
+ * @param {number} D tip-to-tip diameter of the seam line (cm)
+ * @param {number} seam seam allowance (cm)
  */
 export function starGeometry(D = 67, seam = 1) {
   const R = D / 2
-  const a = R / Math.SQRT2 // metà lato dei quadrati
-  const rv = a / Math.cos(22.5 * D2R) // raggio delle valli
+  const a = R / Math.SQRT2 // half side of the squares
+  const rv = a / Math.cos(22.5 * D2R) // radius of the valleys
   const stitch = []
   for (let k = 0; k < 8; k++) {
     stitch.push([R * Math.cos(45 * k * D2R), R * Math.sin(45 * k * D2R)])
@@ -52,12 +52,12 @@ export function starGeometry(D = 67, seam = 1) {
     cutSize: Math.max(...xs) - Math.min(...xs),
     squareA: [[R, 0], [0, R], [-R, 0], [0, -R]],
     squareB: [[a, a], [-a, a], [-a, -a], [a, -a]],
-    /** quarto di cartamodello fra gli assi +x e +y: vertici 0..4 dei poligoni */
+    /** quarter of the pattern between the +x and +y axes: vertices 0..4 of the polygons */
     quarter: { stitch: stitch.slice(0, 5), cut: cut.slice(0, 5) },
   }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const g = starGeometry(67, 1)
-  console.log({ R: g.R, a: g.a, lato: 2 * g.a, valle: g.rv, lato_punta_valle: g.edge, area_m2: g.area, perimetro_m: g.perimeter, taglio_cm: g.cutSize })
+  console.log({ R: g.R, a: g.a, side: 2 * g.a, valley: g.rv, tip_to_valley: g.edge, area_m2: g.area, perimeter_m: g.perimeter, cut_cm: g.cutSize })
 }

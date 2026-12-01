@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Aggiornare il firmware della dapo: dal browser via Bluetooth (servizio OTA del firmware),
- * dal telefono con la modalità OTA del bootloader, oppure via USB con il file .uf2.
+ * Updating the dapo's firmware: from the browser over Bluetooth (the firmware's OTA service),
+ * from a phone with the bootloader's OTA mode, or over USB with the .uf2 file.
  */
 import type { OtaProgress } from '~/composables/useDapoBle'
 
@@ -21,7 +21,7 @@ onMounted(async () => {
   try {
     const r = await fetch('/firmware/latest.json', { cache: 'no-store' })
     if (r.ok) site.value = await r.json()
-  } catch { /* in sviluppo locale il firmware non c'è: lo mette la CI */ }
+  } catch { /* in local development there is no firmware: the CI adds it */ }
 })
 
 const fileBase = computed(() => site.value?.file.replace(/\.bin$/, '') ?? '')
@@ -29,18 +29,18 @@ const upToDate = computed(() => !!site.value && ble.info.value?.fw === site.valu
 const busy = computed(() => ble.otaBusy.value)
 const percent = computed(() => progress.value ? Math.round(100 * progress.value.sent / Math.max(1, progress.value.total)) : 0)
 const PHASES: Record<string, string> = {
-  prepara: 'Preparazione', cancella: 'Cancello l\'area di aggiornamento (circa 10 s)', invia: 'Invio del firmware',
-  verifica: 'Controllo del CRC sulla scheda', riavvia: 'La scheda installa e si riavvia', fatto: 'Fatto'
+  prepare: 'Preparing', erase: 'Erasing the update area (about 10 s)', send: 'Sending the firmware',
+  verify: 'Checking the CRC on the board', reboot: 'The board installs it and reboots', done: 'Done'
 }
 
 async function run(bytes: Uint8Array, label: string) {
   error.value = ''; message.value = ''
-  progress.value = { phase: 'prepara', sent: 0, total: bytes.length, kbps: 0 }
+  progress.value = { phase: 'prepare', sent: 0, total: bytes.length, kbps: 0 }
   try {
     const back = await ble.updateFirmware(bytes, p => { progress.value = p })
     message.value = back
-      ? `Aggiornata a ${ble.info.value?.fw ?? label}.`
-      : `Firmware ${label} installato. Riconnetti la scheda per controllare la versione.`
+      ? `Updated to ${ble.info.value?.fw ?? label}.`
+      : `Firmware ${label} installed. Reconnect the board to check the version.`
   } catch (e: any) {
     error.value = e?.message || String(e)
     progress.value = null
@@ -53,7 +53,7 @@ async function updateFromSite() {
   const r = await fetch('/firmware/latest.bin', { cache: 'no-store' })
   const bytes = new Uint8Array(await r.arrayBuffer())
   if (bytes.length !== site.value.size || crc32(bytes) !== site.value.crc32) {
-    error.value = 'Il file scaricato non corrisponde a firmware.json: ricarica la pagina e riprova.'
+    error.value = 'The downloaded file does not match firmware.json: reload the page and try again.'
     return
   }
   await run(bytes, site.value.version)
@@ -64,16 +64,16 @@ async function onPick(e: Event) {
   const f = input.files?.[0]
   input.value = ''
   if (!f) return
-  if (!f.name.toLowerCase().endsWith('.bin')) { error.value = 'Serve il file .bin (quello .uf2 è per l\'USB, lo .zip per il telefono).'; return }
+  if (!f.name.toLowerCase().endsWith('.bin')) { error.value = 'You need the .bin file (the .uf2 is for USB, the .zip for the phone).'; return }
   picked.value = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }
 }
 
 async function bootloaderOta() {
   error.value = ''
-  if (!confirm('La scheda si riavvia nella modalità di aggiornamento del bootloader e non manda più dati finché non la aggiorni o la riaccendi. Continuo?')) return
+  if (!confirm('The board will reboot into the bootloader\'s update mode and stop sending data until you update it or switch it off and on again. Continue?')) return
   try {
     await ble.sendCommand('u')
-    message.value = 'Scheda in modalità aggiornamento: ora usa nRF Connect sul telefono (passi qui sotto).'
+    message.value = 'The board is in update mode: now use nRF Connect on your phone (steps below).'
   } catch (e: any) { error.value = e?.message || String(e) }
 }
 
@@ -84,75 +84,75 @@ const kb = (b: number) => (b / 1024).toFixed(0) + ' KB'
   <main class="page">
     <header class="head">
       <AppNav />
-      <h1>Firmware della dapo</h1>
-      <p class="muted">Tre modi per aggiornare la scheda XIAO nRF52840 Sense: dal browser via Bluetooth, dal telefono, oppure via USB (sempre possibile, anche per il recupero).</p>
+      <h1>Dapo firmware</h1>
+      <p class="muted">Three ways to update the XIAO nRF52840 Sense board: from the browser over Bluetooth, from a phone, or over USB (always possible, also for recovery).</p>
     </header>
 
     <section class="card">
-      <h2>La tua scheda</h2>
-      <div v-if="!ble.supported()" class="warn">Questo browser non ha Web Bluetooth: apri la pagina con Chrome o Edge su computer o Android. Puoi comunque aggiornare via USB (ultima sezione).</div>
+      <h2>Your board</h2>
+      <div v-if="!ble.supported()" class="warn">This browser has no Web Bluetooth: open the page with Chrome or Edge on a computer or Android. You can still update over USB (last section).</div>
       <div class="row">
         <button v-if="!ble.connected.value" class="primary" :disabled="ble.connecting.value || !ble.supported()" @click="ble.connect()">
-          {{ ble.connecting.value ? 'Connessione…' : 'Connetti via Bluetooth' }}
+          {{ ble.connecting.value ? 'Connecting…' : 'Connect over Bluetooth' }}
         </button>
-        <button v-else :disabled="busy" @click="ble.disconnect()">Disconnetti</button>
+        <button v-else :disabled="busy" @click="ble.disconnect()">Disconnect</button>
         <span v-if="ble.connected.value" class="ok">● {{ ble.deviceName.value }} · {{ ble.hz.value }} Hz</span>
       </div>
       <dl v-if="ble.connected.value" class="facts">
-        <dt>Firmware sulla scheda</dt><dd>{{ ble.info.value?.fw ?? 'versione precedente all\'aggiornamento via Bluetooth' }}</dd>
-        <dt>Spazio per l'aggiornamento</dt><dd>{{ ble.info.value ? kb(ble.info.value.ota) : '—' }}</dd>
+        <dt>Firmware on the board</dt><dd>{{ ble.info.value?.fw ?? 'a version older than the Bluetooth update' }}</dd>
+        <dt>Space for the update</dt><dd>{{ ble.info.value ? kb(ble.info.value.ota) : '—' }}</dd>
       </dl>
       <p v-if="ble.lastError.value" class="error">{{ ble.lastError.value }}</p>
     </section>
 
     <section class="card">
-      <h2>Aggiorna dal browser <span class="tag">sperimentale</span></h2>
-      <p class="muted">Il firmware nuovo arriva in una seconda area della flash, la scheda ne controlla il CRC e solo dopo lo installa. Tieni la dapo vicina e la pagina aperta: ci vuole circa un minuto.</p>
+      <h2>Update from the browser <span class="tag">experimental</span></h2>
+      <p class="muted">The new firmware goes into a second area of the flash; the board checks its CRC and only then installs it. Keep the dapo close and the page open: it takes about a minute.</p>
       <div v-if="site" class="row">
         <button class="primary" :disabled="!ble.connected.value || busy" @click="updateFromSite">
-          Installa {{ site.version }} ({{ kb(site.size) }})
+          Install {{ site.version }} ({{ kb(site.size) }})
         </button>
-        <span v-if="upToDate" class="ok">la scheda ha già questa versione</span>
+        <span v-if="upToDate" class="ok">the board already has this version</span>
       </div>
-      <p v-else class="muted">Il firmware dell'ultima versione viene pubblicato qui dalla CI insieme al sito. Puoi anche scegliere un file .bin dalle <a :href="REPO + '/releases'" target="_blank" rel="noopener">release</a>.</p>
+      <p v-else class="muted">The CI publishes the latest firmware here together with the site. You can also pick a .bin file from the <a :href="REPO + '/releases'" target="_blank" rel="noopener">releases</a>.</p>
       <div class="row">
-        <label class="filebtn">Scegli un file .bin<input type="file" accept=".bin" @change="onPick"></label>
-        <button v-if="picked" :disabled="!ble.connected.value || busy" @click="run(picked.bytes, picked.name)">Installa {{ picked.name }} ({{ kb(picked.bytes.length) }})</button>
+        <label class="filebtn">Choose a .bin file<input type="file" accept=".bin" @change="onPick"></label>
+        <button v-if="picked" :disabled="!ble.connected.value || busy" @click="run(picked.bytes, picked.name)">Install {{ picked.name }} ({{ kb(picked.bytes.length) }})</button>
       </div>
       <div v-if="progress" class="progress">
         <div class="bar"><div :style="{ width: percent + '%' }" /></div>
-        <span>{{ PHASES[progress.phase] }}<template v-if="progress.phase === 'invia'"> · {{ percent }}% · {{ progress.kbps.toFixed(1) }} KB/s</template></span>
+        <span>{{ PHASES[progress.phase] }}<template v-if="progress.phase === 'send'"> · {{ percent }}% · {{ progress.kbps.toFixed(1) }} KB/s</template></span>
       </div>
       <p v-if="message" class="ok">{{ message }}</p>
       <p v-if="error" class="error">{{ error }}</p>
     </section>
 
     <section class="card">
-      <h2>Aggiorna dal telefono (bootloader)</h2>
-      <p class="muted">La strada ufficiale del bootloader Adafruit della XIAO, con il suo controllo CRC. Funziona anche con firmware troppo grandi per l'aggiornamento dal browser.</p>
+      <h2>Update from a phone (bootloader)</h2>
+      <p class="muted">The official route of the XIAO's Adafruit bootloader, with its own CRC check. It also works with firmware too large for the browser update.</p>
       <ol>
-        <li>Sul telefono installa <b>nRF Connect for Mobile</b> (Nordic) oppure <b>Bluefruit Connect</b> (Adafruit).</li>
-        <li>Scarica sul telefono il pacchetto <code>-dfu.zip</code>:
+        <li>On your phone, install <b>nRF Connect for Mobile</b> (Nordic) or <b>Bluefruit Connect</b> (Adafruit).</li>
+        <li>Download the <code>-dfu.zip</code> package to your phone:
           <a v-if="site" :href="`/firmware/${fileBase}-dfu.zip`" download>{{ fileBase }}-dfu.zip</a>
-          <template v-else>dalla pagina <a :href="REPO + '/releases/latest'" target="_blank" rel="noopener">Release</a></template>.
+          <template v-else>from the <a :href="REPO + '/releases/latest'" target="_blank" rel="noopener">Releases</a> page</template>.
         </li>
-        <li><button :disabled="!ble.connected.value || busy" @click="bootloaderOta">Riavvia la scheda in modalità aggiornamento</button> (poi questa pagina perde la connessione).</li>
-        <li>Nell'app connettiti al dispositivo DFU che compare, scegli <i>DFU</i> e il file .zip.</li>
+        <li><button :disabled="!ble.connected.value || busy" @click="bootloaderOta">Restart the board in update mode</button> (this page then loses the connection).</li>
+        <li>In the app, connect to the DFU device that appears, choose <i>DFU</i> and the .zip file.</li>
       </ol>
     </section>
 
     <section class="card">
-      <h2>Via USB: prima installazione e recupero</h2>
+      <h2>Over USB: first install and recovery</h2>
       <ol>
-        <li>Collega la XIAO al computer con il cavo USB-C.</li>
-        <li>Tocca <b>due volte di fila</b> il tastino di reset: compare un disco chiamato <code>XIAO-SENSE</code>.</li>
-        <li>Trascina sul disco il file
+        <li>Connect the XIAO to the computer with the USB-C cable.</li>
+        <li>Press the tiny reset button <b>twice in a row</b>: a drive called <code>XIAO-SENSE</code> appears.</li>
+        <li>Drag onto the drive the file
           <a v-if="site" :href="`/firmware/${fileBase}.uf2`" download>{{ fileBase }}.uf2</a>
-          <template v-else><code>.uf2</code> dalla pagina <a :href="REPO + '/releases/latest'" target="_blank" rel="noopener">Release</a></template>.
-          Il disco sparisce e la scheda riparte col firmware nuovo.
+          <template v-else><code>.uf2</code> from the <a :href="REPO + '/releases/latest'" target="_blank" rel="noopener">Releases</a> page</template>.
+          The drive disappears and the board restarts with the new firmware.
         </li>
       </ol>
-      <p class="muted">Questo funziona sempre, anche se un aggiornamento via Bluetooth si è interrotto a metà.</p>
+      <p class="muted">This always works, even if a Bluetooth update stopped halfway.</p>
     </section>
   </main>
 </template>

@@ -4,10 +4,11 @@ export default defineNuxtConfig({
   app: {
     head: {
       title: 'Dapo Twin',
+      htmlAttrs: { lang: 'en' },
       meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }]
     }
   },
   css: ['~/assets/main.css'],
-  // pagine generate come file statici (Netlify): il simulatore e la pagina Firmware
+  // pages generated as static files (Netlify): the simulator and the Firmware page
   nitro: { prerender: { routes: ['/', '/firmware'] } }
 })

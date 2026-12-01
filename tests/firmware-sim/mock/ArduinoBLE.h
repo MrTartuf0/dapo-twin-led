@@ -1,5 +1,5 @@
 #pragma once
-// finta ArduinoBLE: quanto basta per DapoIMU.ino e DapoOTA.cpp
+// fake ArduinoBLE: just enough for DapoIMU.ino and DapoOTA.cpp
 #include <stdint.h>
 #include <string.h>
 #include <vector>
@@ -13,7 +13,7 @@ struct BLECharacteristic;
 typedef void (*BLECharacteristicEventHandler)(BLEDevice, BLECharacteristic);
 struct BLECharacteristic {
   const char* u;
-  std::vector<std::vector<uint8_t>>* sent;          // notifiche inviate (condivise tra le copie)
+  std::vector<std::vector<uint8_t>>* sent;          // notifications sent (shared between copies)
   uint8_t val[96] = {0}; int vlen = 0; bool w = false;
   BLECharacteristicEventHandler onWrite = nullptr;
   BLECharacteristic(const char* uu, int, int, bool = false) : u(uu), sent(new std::vector<std::vector<uint8_t>>) {}
@@ -23,7 +23,7 @@ struct BLECharacteristic {
   int valueLength() { return vlen; }
   const uint8_t* value() { return val; }
   void setEventHandler(BLECharacteristicEvent e, BLECharacteristicEventHandler h) { if (e == BLEWritten) onWrite = h; }
-  // usata dai test: il "telefono" scrive sulla caratteristica
+  // used by the tests: the "phone" writes to the characteristic
   void centralWrite(const uint8_t* v, int n) {
     memcpy(val, v, n); vlen = n; w = true;
     if (onWrite) onWrite(BLEDevice{}, *this);

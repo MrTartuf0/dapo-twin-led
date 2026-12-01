@@ -1,17 +1,18 @@
 export interface DapoDesign {
   id: string
   name: string
-  front: string // data URL PNG (già rasterizzato)
+  front: string // PNG data URL (already rasterised)
   back: string
 }
 
-/** Risoluzione della texture rasterizzata. 1024 è un buon compromesso qualità/peso. */
+/** Resolution of the rasterised texture. 1024 is a good quality/size trade-off. */
 export const RASTER_SIZE = 1024
 
 export const DEFAULT_FRONT = '/designs/spider.png'
 export const DEFAULT_BACK = '/designs/spider.png'
 
-/* ---------- IndexedDB minimale (i PNG in base64 superano i limiti del localStorage) ---------- */
+/* ---------- minimal IndexedDB (base64 PNGs exceed the localStorage limits) ---------- */
+// the database keeps its original name so designs saved before the rename are not lost
 const DB = 'dapo-spin'
 const STORE = 'designs'
 
@@ -52,7 +53,7 @@ export function useDapoDesigns() {
     try {
       designs.value = await dbAll()
       if (designs.value.length && !activeId.value) activeId.value = designs.value[0].id
-    } catch { /* IndexedDB non disponibile: si lavora solo in memoria */ }
+    } catch { /* IndexedDB not available: work in memory only */ }
   }
 
   function add(design: Omit<DapoDesign, 'id'>) {
@@ -78,28 +79,28 @@ export function useDapoDesigns() {
 }
 
 /**
- * Legge un file immagine (SVG, PNG, JPG, WebP…) e lo rasterizza in un PNG quadrato
- * di RASTER_SIZE px con sfondo trasparente. Gli SVG pesanti diventano così una
- * texture leggera per il compositor: le trasformazioni 3D non devono più
- * ricalcolare i vettori a ogni frame.
+ * Reads an image file (SVG, PNG, JPG, WebP…) and rasterises it into a square PNG
+ * of RASTER_SIZE px with a transparent background. Heavy SVGs thus become a
+ * light texture for the compositor: the 3D transforms no longer have to
+ * recompute the vectors on every frame.
  */
 export async function rasterizeImageFile(file: File, size = RASTER_SIZE): Promise<string> {
   const isSvg = file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')
-  if (!isSvg && !file.type.startsWith('image/')) throw new Error('Carica un SVG o un\'immagine (PNG, JPG, WebP)')
+  if (!isSvg && !file.type.startsWith('image/')) throw new Error('Upload an SVG or an image (PNG, JPG, WebP)')
 
   const url = URL.createObjectURL(file)
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const i = new Image()
       i.onload = () => resolve(i)
-      i.onerror = () => reject(new Error('Impossibile leggere l\'immagine'))
+      i.onerror = () => reject(new Error('Couldn\'t read the image'))
       i.src = url
     })
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = size
     const ctx = canvas.getContext('2d')!
     ctx.imageSmoothingQuality = 'high'
-    // "cover": riempie tutto il quadrato; il bordo del dapo poi ritaglia la stella
+    // "cover": fills the whole square; the dapo's outline then cuts out the star
     const iw = img.naturalWidth || size, ih = img.naturalHeight || size
     const s = Math.max(size / iw, size / ih)
     const w = iw * s, h = ih * s

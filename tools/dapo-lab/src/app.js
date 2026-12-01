@@ -1,5 +1,5 @@
-// Dapo IMU Lab — visualizzatore per il firmware DapoIMU (XIAO nRF52840 Sense)
-// Riceve: USB seriale (righe "D,ms,ax,ay,az,gx,gy,gz,qw,qx,qy,qz") oppure BLE (20 byte), oppure Demo.
+// Dapo IMU Lab — viewer for the DapoIMU firmware (XIAO nRF52840 Sense)
+// Input: USB serial (lines "D,ms,ax,ay,az,gx,gy,gz,qw,qx,qy,qz"), BLE (20 bytes) or the Demo.
 (() => {
 'use strict';
 
@@ -11,7 +11,7 @@ const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---------------------------------------------------------------------------
-// Quaternioni [w,x,y,z] nel riferimento del sensore (Z del mondo = verso l'alto)
+// Quaternions [w,x,y,z] in the sensor frame (world Z = up)
 // ---------------------------------------------------------------------------
 const Q = {
   mul: (a, b) => [
@@ -23,7 +23,7 @@ const Q = {
   conj: a => [a[0], -a[1], -a[2], -a[3]],
   axisAngle: (x, y, z, ang) => { const s = Math.sin(ang/2); return [Math.cos(ang/2), x*s, y*s, z*s]; },
   rotate: (q, v) => { const p = Q.mul(Q.mul(q, [0, v[0], v[1], v[2]]), Q.conj(q)); return [p[1], p[2], p[3]]; },
-  // avanza l'orientamento con la velocità angolare del corpo (°/s) per dt secondi
+  // advances the orientation with the body angular rate (°/s) for dt seconds
   integrate: (q, g, dt) => {
     const wx = g[0]*D2R, wy = g[1]*D2R, wz = g[2]*D2R, w = Math.hypot(wx, wy, wz);
     if (w * dt < 1e-9) return q;
@@ -33,12 +33,12 @@ const Q = {
 };
 
 // ---------------------------------------------------------------------------
-// Stato
+// State
 // ---------------------------------------------------------------------------
 const S = {
   source: null,               // 'serial' | 'ble' | 'demo'
   q: [1, 0, 0, 0], a: [0, 0, 1], g: [0, 0, 0], tLast: 0,
-  yawOff: [1, 0, 0, 0],       // correzione "Zero" (rotazione attorno alla verticale)
+  yawOff: [1, 0, 0, 0],       // "Zero" correction (rotation around the vertical)
   hz: 0, hzN: 0, hzT0: performance.now(),
   motion: '—', fallSince: 0, lastImpact: -1e9, lastFall: -1e9,
   peakG: 0, peakA: 0, peakT0: performance.now(),
@@ -47,8 +47,8 @@ const HIST_MS = 6000;
 const H = { t: [], ax: [], ay: [], az: [], an: [], gx: [], gy: [], gz: [] };
 
 function onSample(s) {
-  // i pacchetti possono arrivare a gruppi (Bluetooth, USB): li ridistribuisco nel tempo
-  // con il periodo medio, così grafici e dataset hanno campioni equispaziati
+  // packets can arrive in bursts (Bluetooth, USB): spread them out in time
+  // using the average period, so charts and dataset get evenly spaced samples
   const real = performance.now();
   const dtNom = 1000 / (S.hz > 5 ? S.hz : 100);
   const now = clamp((S.tHist || real) + dtNom, real - 120, real);
@@ -66,26 +66,26 @@ function onSample(s) {
   if (REC.active) recordRow(now, s);
 }
 
-// Regole semplici: già con queste puoi pilotare molti effetti, senza ML.
+// Simple rules: these alone can already drive many effects, no ML needed.
 function classify(now, an) {
   const g = S.g, rate = Math.hypot(g[0], g[1], g[2]);
   if (an < 0.35) { if (!S.fallSince) S.fallSince = now; } else S.fallSince = 0;
   if (an > 4) S.lastImpact = now;
   let m;
-  if (S.fallSince && now - S.fallSince > 50) { m = 'in volo'; S.lastFall = now; }
-  else if (now - S.lastImpact < 300) m = 'presa / colpo';
-  else if (Math.abs(g[2]) > 120) m = 'gira';
-  else if (rate < 15 && Math.abs(an - 1) < 0.08) m = 'ferma';
-  else m = 'in movimento';
+  if (S.fallSince && now - S.fallSince > 50) { m = 'in flight'; S.lastFall = now; }
+  else if (now - S.lastImpact < 300) m = 'catch / hit';
+  else if (Math.abs(g[2]) > 120) m = 'spinning';
+  else if (rate < 15 && Math.abs(an - 1) < 0.08) m = 'still';
+  else m = 'moving';
   S.motion = m;
 }
 
 // ---------------------------------------------------------------------------
-// Messaggi e stato connessione
+// Messages and connection state
 // ---------------------------------------------------------------------------
 function log(msg) {
   const el = $('log');
-  const t = new Date().toLocaleTimeString('it-IT', { hour12: false });
+  const t = new Date().toLocaleTimeString('en-GB', { hour12: false });
   el.textContent += `[${t}] ${msg}\n`;
   const lines = el.textContent.split('\n');
   if (lines.length > 200) el.textContent = lines.slice(-200).join('\n');
@@ -98,15 +98,15 @@ function setConnected(src) {
   S.source = src;
   $('btnDisc').disabled = !src;
   for (const id of ['btnSerial', 'btnBle', 'btnDemo']) $(id).disabled = !!src;
-  if (!src) { setStatus('non connesso'); applySupport(); }
+  if (!src) { setStatus('not connected'); applySupport(); }
 }
 function applySupport() {
-  if (!('serial' in navigator)) { $('btnSerial').disabled = true; $('btnSerial').title = 'Web Serial non disponibile: usa Chrome o Edge su computer'; }
-  if (!('bluetooth' in navigator)) { $('btnBle').disabled = true; $('btnBle').title = 'Web Bluetooth non disponibile: usa Chrome o Edge'; }
+  if (!('serial' in navigator)) { $('btnSerial').disabled = true; $('btnSerial').title = 'Web Serial is not available: use Chrome or Edge on a computer'; }
+  if (!('bluetooth' in navigator)) { $('btnBle').disabled = true; $('btnBle').title = 'Web Bluetooth is not available: use Chrome or Edge'; }
 }
 
 // ---------------------------------------------------------------------------
-// USB seriale (Web Serial)
+// USB serial (Web Serial)
 // ---------------------------------------------------------------------------
 const SER = { port: null, reader: null, keep: false };
 async function connectSerial() {
@@ -115,10 +115,10 @@ async function connectSerial() {
     await port.open({ baudRate: 115200 });
     try { await port.setSignals({ dataTerminalReady: true, requestToSend: true }); } catch (e) {}
     SER.port = port; SER.keep = true;
-    setConnected('serial'); setStatus('USB connesso', 'ok'); log('USB aperta. Se non arrivano dati premi il tasto reset sulla scheda.');
+    setConnected('serial'); setStatus('USB connected', 'ok'); log('USB port open. If no data arrives, press the reset button on the board.');
     readSerialLoop();
   } catch (e) {
-    if (e.name !== 'NotFoundError') { log('USB: ' + e.message); setStatus('errore USB', 'err'); }
+    if (e.name !== 'NotFoundError') { log('USB: ' + e.message); setStatus('USB error', 'err'); }
   }
 }
 async function readSerialLoop() {
@@ -146,7 +146,7 @@ async function readSerialLoop() {
     }
     if (!SER.keep) break;
   }
-  if (SER.keep) disconnect();   // cavo staccato
+  if (SER.keep) disconnect();   // cable unplugged
 }
 function parseSerialLine(line) {
   if (line.startsWith('D,')) {
@@ -166,13 +166,13 @@ function parseSerialLine(line) {
 const BT = { device: null, cmd: null };
 async function connectBle() {
   try {
-    setStatus('cerco DapoIMU…');
+    setStatus('looking for DapoIMU…');
     const device = await navigator.bluetooth.requestDevice({
       filters: [{ namePrefix: 'Dapo' }, { services: [SVC_UUID] }],
       optionalServices: [SVC_UUID],
     });
     BT.device = device;
-    device.addEventListener('gattserverdisconnected', () => { if (S.source === 'ble') { log('Bluetooth disconnesso'); disconnect(); } });
+    device.addEventListener('gattserverdisconnected', () => { if (S.source === 'ble') { log('Bluetooth disconnected'); disconnect(); } });
     const server = await device.gatt.connect();
     const svc = await server.getPrimaryService(SVC_UUID);
     const data = await svc.getCharacteristic(DATA_UUID);
@@ -188,10 +188,10 @@ async function connectBle() {
       });
     });
     await data.startNotifications();
-    setConnected('ble'); setStatus('Bluetooth connesso', 'ok'); log('Connesso a ' + (device.name || 'DapoIMU'));
+    setConnected('ble'); setStatus('Bluetooth connected', 'ok'); log('Connected to ' + (device.name || 'DapoIMU'));
   } catch (e) {
-    if (e.name !== 'NotFoundError') { log('Bluetooth: ' + e.message); setStatus('errore Bluetooth', 'err'); }
-    else setStatus('non connesso');
+    if (e.name !== 'NotFoundError') { log('Bluetooth: ' + e.message); setStatus('Bluetooth error', 'err'); }
+    else setStatus('not connected');
   }
 }
 
@@ -206,20 +206,20 @@ async function sendCmd(ch) {
       if (BT.cmd.writeValueWithoutResponse) await BT.cmd.writeValueWithoutResponse(b); else await BT.cmd.writeValue(b);
     } else if (S.source === 'demo') {
       if (ch === 'r') DEMO.extraYaw = 0;
-      log('demo: comando "' + ch + '"');
+      log('demo: command "' + ch + '"');
       return;
-    } else { log('Nessuna scheda connessa'); return; }
-    log(ch === 'c' ? 'Calibrazione giroscopio: tieni ferma la dapo…' : 'Orientamento livellato');
-  } catch (e) { log('Comando non inviato: ' + e.message); }
+    } else { log('No board connected'); return; }
+    log(ch === 'c' ? 'Gyro calibration: hold the dapo still…' : 'Orientation levelled');
+  } catch (e) { log('Command not sent: ' + e.message); }
 }
 
 // ---------------------------------------------------------------------------
-// Demo: una sequenza finta ma fisicamente coerente (100 Hz)
-// spin sul dito, wobble, lancio con flip, presa, ferma
+// Demo: a fake but physically consistent sequence (100 Hz)
+// spin on the finger, wobble, toss with flip, catch, still
 // ---------------------------------------------------------------------------
 const DEMO = { timer: null, t: 0, wall: 0, qPrev: null, extraYaw: 0, spinAng: 0, flip: 0 };
 function demoPose(t) {
-  // restituisce: angolo di spin (rad), velocità di spin (giri/s), inclinazione (rad), precessione (rad), flip (rad), volo, impatto
+  // returns: spin angle (rad), spin rate (rev/s), tilt (rad), precession (rad), flip (rad), in flight, impact
   const T = t % 20;
   let rps = 0, tilt = 0.06 * Math.sin(t * 1.3), prec = t * 0.7, flip = 0, air = false, hit = 0;
   if (T < 2) rps = 0;
@@ -236,13 +236,13 @@ function demoStep(dt) {
   DEMO.t += dt;
   const p = demoPose(DEMO.t);
   DEMO.spinAng += p.rps * 2 * Math.PI * dt;
-  // orientamento = precessione · inclinazione · flip · spin  (tutto nel riferimento del sensore)
+  // orientation = precession · tilt · flip · spin  (all in the sensor frame)
   let q = Q.axisAngle(0, 0, 1, p.prec + DEMO.extraYaw);
   q = Q.mul(q, Q.axisAngle(1, 0, 0, p.tilt));
   q = Q.mul(q, Q.axisAngle(0, 1, 0, p.flip));
   q = Q.mul(q, Q.axisAngle(0, 0, 1, DEMO.spinAng));
   q = Q.norm(q);
-  // velocità angolare nel corpo, dalla differenza di orientamento
+  // body angular rate, from the change in orientation
   let g = [0, 0, 0];
   if (DEMO.qPrev) {
     let d = Q.mul(Q.conj(DEMO.qPrev), q);
@@ -251,7 +251,7 @@ function demoStep(dt) {
     if (s > 1e-9) { const ang = 2 * Math.atan2(s, d[0]); g = [d[1]/s*ang/dt/D2R, d[2]/s*ang/dt/D2R, d[3]/s*ang/dt/D2R]; }
   }
   DEMO.qPrev = q;
-  // accelerazione: gravità vista dal corpo + centrifuga (scheda a 4 cm dal centro) oppure caduta libera
+  // acceleration: gravity seen by the body + centrifugal (board 4 cm from the centre), or free fall
   const up = Q.rotate(Q.conj(q), [0, 0, 1]);
   const wSpin = p.rps * 2 * Math.PI;
   let a = p.air ? [0, 0, 0] : [up[0] - wSpin * wSpin * 0.04 / 9.81, up[1], up[2]];
@@ -267,7 +267,7 @@ function startDemo() {
     if (steps > 50) { DEMO.wall = now - 10 * 50; steps = 50; }
     for (let i = 0; i < steps; i++) { demoStep(0.01); DEMO.wall += 10; }
   }, 10);
-  setConnected('demo'); setStatus('demo', 'ok'); log('Demo avviata: spin, wobble, lancio con flip, presa.');
+  setConnected('demo'); setStatus('demo', 'ok'); log('Demo started: spin, wobble, toss with flip, catch.');
 }
 
 async function disconnect() {
@@ -288,7 +288,7 @@ async function disconnect() {
 }
 
 // ---------------------------------------------------------------------------
-// Scena 3D
+// 3D scene
 // ---------------------------------------------------------------------------
 const T3 = window.THREE;
 const host = $('three');
@@ -309,7 +309,7 @@ scene.add(new T3.HemisphereLight(0xcfd8ff, 0x1a1428, 1.2));
 const sun = new T3.DirectionalLight(0xffffff, 1.8); sun.position.set(1, 2, 1.4); scene.add(sun);
 const grid = new T3.GridHelper(4, 40, 0x4a4070, 0x221d34); grid.position.y = -0.45; scene.add(grid);
 
-// La dapo: stella a 8 punte (due quadrati sovrapposti), 65 cm da punta a punta
+// The dapo: 8-point star (two overlapping squares), 65 cm tip to tip
 const R_OUT = 0.325, R_IN = 0.249;
 function starShape(rOut, rIn) {
   const s = new T3.Shape();
@@ -322,12 +322,12 @@ function starShape(rOut, rIn) {
 }
 const body = new T3.Group(); scene.add(body);
 const dapo = new T3.Group(); body.add(dapo);
-dapo.rotation.x = -Math.PI / 2;    // da qui in giù le coordinate sono quelle del sensore (x, y, z=normale)
+dapo.rotation.x = -Math.PI / 2;    // from here down, coordinates are in the sensor frame (x, y, z=normal)
 
 const starGeo = new T3.ShapeGeometry(starShape(R_OUT, R_IN));
 const mat = (c, side, extra) => new T3.MeshStandardMaterial(Object.assign({ color: c, side, roughness: 0.85, metalness: 0 }, extra || {}));
-dapo.add(new T3.Mesh(starGeo, mat(0x3a1f6e, T3.FrontSide)));   // faccia A (lato +Z della scheda)
-dapo.add(new T3.Mesh(starGeo, mat(0x0f4f5a, T3.BackSide)));    // faccia B
+dapo.add(new T3.Mesh(starGeo, mat(0x3a1f6e, T3.FrontSide)));   // side A (the board's +Z side)
+dapo.add(new T3.Mesh(starGeo, mat(0x0f4f5a, T3.BackSide)));    // side B
 function deco(z, side, c1, c2, c3) {
   const g1 = new T3.CircleGeometry(0.19, 8); g1.rotateZ(Math.PI / 8);
   const m1 = new T3.Mesh(g1, mat(c1, side)); m1.position.z = z; dapo.add(m1);
@@ -340,8 +340,8 @@ deco(0.0015, T3.FrontSide, 0x5b2fa0, 0xff4fd8, 0x2a1450);
 deco(-0.0015, T3.BackSide, 0x16707e, 0x3de0ff, 0x0a3038);
 const tip = new T3.Mesh(new T3.SphereGeometry(0.014, 16, 12), new T3.MeshStandardMaterial({ color: 0xffb547, emissive: 0x6a3a00 }));
 tip.position.set(R_OUT, 0, 0); dapo.add(tip);
-// Elettronica sull'anello attorno al centro: il centro resta libero per il dito.
-// Scheda e batteria da parti opposte, così la dapo resta bilanciata.
+// Electronics on the ring around the centre: the centre stays free for the finger.
+// Board and battery on opposite sides, so the dapo stays balanced.
 const R_HUB = 0.05, HUB_ANG = Math.PI / 8;
 {
   const ring = new T3.Mesh(new T3.RingGeometry(R_HUB - 0.0025, R_HUB + 0.0025, 64), new T3.MeshBasicMaterial({ color: 0x8a7fb0, side: T3.DoubleSide }));
@@ -355,8 +355,8 @@ const arrow = (dir, color) => { const a = new T3.ArrowHelper(new T3.Vector3(...d
 arrow([1, 0, 0], 0xff6b7d); arrow([0, 1, 0], 0x6cf09a); arrow([0, 0, 1], 0x59b8ff);
 
 // ---------------------------------------------------------------------------
-// Disposizioni dei LED. Ogni LED sa dove sta: p (metri, coordinate della scheda),
-// r = distanza dal centro, rn = 0 al primo LED del raggio … 1 all'ultimo, angB = angolo sulla dapo
+// LED layouts. Each LED knows where it is: p (metres, board coordinates),
+// r = distance from the centre, rn = 0 at the first LED of a spoke … 1 at the last, angB = angle on the dapo
 // ---------------------------------------------------------------------------
 function finishLayout(leds) {
   const rs = leds.map(d => Math.hypot(d.p[0], d.p[1]));
@@ -367,7 +367,7 @@ function finishLayout(leds) {
 function spokeLayout(nSpokes, perSpoke, r0, r1) {
   const leds = [];
   for (let s = 0; s < nSpokes; s++) {
-    const a = s * 2 * Math.PI / nSpokes;          // raggi verso le punte della stella
+    const a = s * 2 * Math.PI / nSpokes;          // spokes towards the tips of the star
     for (let k = 0; k < perSpoke; k++) {
       const r = r0 + (r1 - r0) * k / (perSpoke - 1);
       leds.push({ p: [r * Math.cos(a), r * Math.sin(a), 0], spoke: s, k });
@@ -389,8 +389,8 @@ function edgeLayout(n) {
   return finishLayout(leds);
 }
 const LAYOUTS = {
-  raggi: { leds: spokeLayout(8, 16, 0.07, 0.30), spokes: [8, 0.07, 0.30] },   // 8 raggi × 16 LED ≈ 65 LED/m
-  bordo: { leds: edgeLayout(96) },
+  spokes: { leds: spokeLayout(8, 16, 0.07, 0.30), spokes: [8, 0.07, 0.30] },   // 8 spokes × 16 LEDs ≈ 65 LEDs/m
+  edge: { leds: edgeLayout(96) },
 };
 for (const key in LAYOUTS) {
   const L = LAYOUTS[key];
@@ -399,7 +399,7 @@ for (const key in LAYOUTS) {
   const o = new T3.Object3D();
   L.leds.forEach((d, i) => { o.position.set(d.p[0], d.p[1], d.p[2]); o.updateMatrix(); L.mesh.setMatrixAt(i, o.matrix); L.mesh.setColorAt(i, new T3.Color(0x222222)); });
   L.group.add(L.mesh);
-  if (L.spokes) {                                   // la striscia sotto i LED
+  if (L.spokes) {                                   // the strip under the LEDs
     const [ns, r0, r1] = L.spokes, len = r1 - r0 + 0.02;
     for (let s = 0; s < ns; s++) {
       const a = s * 2 * Math.PI / ns;
@@ -411,56 +411,56 @@ for (const key in LAYOUTS) {
   L.group.visible = false;
   dapo.add(L.group);
 }
-let layout = LAYOUTS.raggi;
+let layout = LAYOUTS.spokes;
 function setLayout(key) { for (const k in LAYOUTS) LAYOUTS[k].group.visible = (k === key); layout = LAYOUTS[key]; }
 
 // ---------------------------------------------------------------------------
-// Effetti LED: qui si prototipa la logica "reattiva".
-// d   = il LED: rn (0 centro … 1 punta), angB (angolo sulla dapo), angW (angolo fermo nel mondo),
-//       u, v (posizione vista di fronte, ferma nel mondo), zw (altezza nel mondo), i/n (indice)
-// ctx = il momento: rpm (giri/min col segno), motion (stato), sinceImpact (s dall'ultima presa)
-// Restituisce [tinta, saturazione, luminosità], tutti 0..1
+// LED effects: this is where the "reactive" logic is prototyped.
+// d   = the LED: rn (0 centre … 1 tip), angB (angle on the dapo), angW (angle fixed in the world),
+//       u, v (position seen from the front, fixed in the world), zw (height in the world), i/n (index)
+// ctx = the moment: rpm (signed revs/min), motion (state), sinceImpact (s since the last catch)
+// Returns [hue, saturation, lightness], all 0..1
 // ---------------------------------------------------------------------------
 function ledEffect(mode, d, t, ctx) {
   const spin = Math.abs(ctx.rpm);
   switch (mode) {
-    case 'speed': {      // colore dalla velocità (blu lento → rosso veloce), onde che corrono nel verso di spin
+    case 'speed': {      // colour from speed (slow blue → fast red), waves running in the spin direction
       const v = clamp(spin / 240, 0, 1);
       const run = Math.sin(4 * d.angB - t * 4 * Math.sign(ctx.rpm || 1));
       return [0.66 - 0.66 * v, 1, 0.1 + 0.4 * clamp(spin / 40, 0, 1) * (0.6 + 0.4 * run)];
     }
-    case 'tacho': {      // tachimetro: i raggi si riempiono dal centro in proporzione ai giri
+    case 'tacho': {      // tachometer: the spokes fill up from the centre in proportion to the revs
       const fill = clamp(spin / 240, 0, 1);
       return d.rn <= fill ? [0.33 - 0.33 * d.rn, 1, 0.45] : [0, 0, 0.04];
     }
-    case 'rings': {      // anelli che respirano; alla presa un'onda parte dal centro verso le punte
+    case 'rings': {      // breathing rings; on a catch a wave runs from the centre to the tips
       const front = ctx.sinceImpact * 2.2;
       const wave = ctx.sinceImpact < 0.8 ? Math.exp(-((d.rn - front) ** 2) / 0.012) : 0;
       const base = 0.5 + 0.5 * Math.sin(2 * Math.PI * (d.rn * 2 - t * 0.5));
       return [(0.62 + d.rn * 0.3 + t * 0.02) % 1, 1 - 0.8 * wave, 0.06 + 0.17 * base + 0.5 * wave];
     }
-    case 'spiral': {     // spirale a due bracci ferma nel mondo: mentre la dapo gira la vedi immobile
+    case 'spiral': {     // two-armed spiral fixed in the world: while the dapo spins you see it standing still
       const ph = d.angW + d.rn * Math.PI * 2.2 - t * 0.6;
       const on = (0.5 + 0.5 * Math.cos(2 * ph)) ** 3;
       return [(0.8 + d.rn * 0.25) % 1, 1, 0.03 + 0.5 * on];
     }
-    case 'world': {      // un arco di luce fermo nello spazio, sempre dalla stessa parte
+    case 'world': {      // an arc of light fixed in space, always on the same side
       const a = Math.abs(Math.atan2(Math.sin(d.angW), Math.cos(d.angW)));
       return [(t * 0.05) % 1, 1, 0.04 + 0.5 * (a < 0.45 ? 1 - a / 0.45 : 0)];
     }
-    case 'pov': {        // immagine ferma nell'aria: un cuore disegnato in coordinate del mondo
+    case 'pov': {        // an image standing still in the air: a heart drawn in world coordinates
       const X = d.u / R_OUT * 1.3, Y = d.v / R_OUT * 1.3 + 0.15;
       const inside = (X * X + Y * Y - 1) ** 3 - X * X * Y * Y * Y <= 0;
       return inside ? [0.96, 1, 0.5] : [0.62, 1, 0.025];
     }
-    case 'gravity': {    // fuoco verso il basso: si vede bene se la fai girare inclinata o in verticale
+    case 'gravity': {    // fire pointing down: best seen when you spin it tilted or vertical
       const down = clamp(-d.zw / (R_OUT * 0.6), -1, 1);
       if (down <= 0) return [0.62, 0.8, 0.03];
       const flick = 0.7 + 0.3 * Math.sin(t * 23 + d.i * 1.7);
       return [0.02 + 0.09 * (1 - down), 1, 0.06 + 0.45 * down * flick];
     }
-    case 'toss': {       // in volo: scintille bianche; alla presa: flash magenta; altrimenti respiro lento
-      if (ctx.motion === 'in volo') return [0, 0, Math.random() < 0.3 ? 0.95 : 0.25];
+    case 'toss': {       // in flight: white sparks; on a catch: magenta flash; otherwise slow breathing
+      if (ctx.motion === 'in flight') return [0, 0, Math.random() < 0.3 ? 0.95 : 0.25];
       if (ctx.sinceImpact < 0.6) return [0.86, 1, 0.65 * (1 - ctx.sinceImpact / 0.6) + 0.1];
       return [(0.75 + d.i / d.n * 0.2) % 1, 0.9, 0.1 + 0.08 * Math.sin(t * 2 + d.angB * 2)];
     }
@@ -468,7 +468,7 @@ function ledEffect(mode, d, t, ctx) {
   }
 }
 
-// calcola colore e posizione "vista di fronte" di ogni LED per un certo orientamento
+// computes colour and "seen from the front" position of every LED for a given orientation
 function frameBasis(q) {
   const nrm = Q.rotate(q, [0, 0, 1]);
   let ref = [1, 0, 0], dot = nrm[0];
@@ -497,8 +497,8 @@ function slerp(a, b, f) {
   return a.map((v, i) => v * ka + b[i] * kb);
 }
 
-// "Cosa vede l'occhio": disegna i LED in più istanti per fotogramma e lascia una scia,
-// come fa la persistenza della visione quando la dapo gira davanti a te
+// "What the eye sees": draws the LEDs at several instants per frame and leaves a trail,
+// like persistence of vision does when the dapo spins in front of you
 const povCv = $('pov'), povCtx = povCv.getContext('2d');
 const POV_SUB = 10;
 const tmpColor = new T3.Color();
@@ -506,10 +506,10 @@ let prevQ = null, prevT = 0;
 function updateLeds(qDisp, t) {
   const mode = $('ledMode').value;
   const ctx = { rpm: S.g[2] / 6, motion: S.motion, sinceImpact: (performance.now() - S.lastImpact) / 1000 };
-  // LED nella scena 3D
+  // LEDs in the 3D scene
   evalLeds(qDisp, t, mode, ctx, (d, c) => { tmpColor.setHSL(c[0], c[1], c[2]); layout.mesh.setColorAt(d.i, tmpColor); });
   layout.mesh.instanceColor.needsUpdate = true;
-  // scia per la vista "occhio"
+  // trail for the "eye" view
   const W = povCv.width, H2 = povCv.height, sc = (W / 2 - 6) / R_OUT;
   povCtx.globalCompositeOperation = 'source-over';
   povCtx.fillStyle = 'rgba(8,6,14,0.32)'; povCtx.fillRect(0, 0, W, H2);
@@ -526,9 +526,9 @@ function updateLeds(qDisp, t) {
   }
   prevQ = qDisp; prevT = t;
 }
-setLayout('raggi');
+setLayout('spokes');
 
-// orientamento mostrato = Zero · ultimo dato · piccolo avanzamento col gyro (fluido fino a 60 fps)
+// displayed orientation = Zero · latest sample · small gyro step ahead (smooth up to 60 fps)
 function displayQuat(now) {
   let q = S.q;
   const age = (now - S.tLast) / 1000;
@@ -540,7 +540,7 @@ function yawOf(q) {
   if (Math.hypot(f[0], f[1]) < 0.3) { f = Q.rotate(q, [0, 1, 0]); off = -Math.PI / 2; }
   return Math.atan2(f[1], f[0]) + off;
 }
-function zero() { S.yawOff = Q.axisAngle(0, 0, 1, -yawOf(S.q)); log('Zero: rotazione attorno alla verticale riallineata'); }
+function zero() { S.yawOff = Q.axisAngle(0, 0, 1, -yawOf(S.q)); log('Zero: rotation around the vertical realigned'); }
 
 function resize() {
   const r = host.getBoundingClientRect();
@@ -552,7 +552,7 @@ new ResizeObserver(resize).observe(host);
 resize();
 
 // ---------------------------------------------------------------------------
-// Grafici
+// Charts
 // ---------------------------------------------------------------------------
 function setupCanvas(cv) {
   const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -585,7 +585,7 @@ function drawChart(cv, title, unit, keys, colors, names, minRange, step, now) {
   let lx = L + ctx.measureText(`${title} (${unit})`).width + 14;
   ctx.font = '11px system-ui, sans-serif';
   names.forEach((nm, i) => { ctx.fillStyle = colors[i]; ctx.fillRect(lx, 7, 10, 3); ctx.fillText(nm, lx + 14, 11); lx += ctx.measureText(nm).width + 28; });
-  ctx.fillStyle = '#6c6584'; ctx.textAlign = 'right'; ctx.fillText('ultimi 6 s', L + pw, h - 8);
+  ctx.fillStyle = '#6c6584'; ctx.textAlign = 'right'; ctx.fillText('last 6 s', L + pw, h - 8);
   ctx.save(); ctx.beginPath(); ctx.rect(L, Tp - 2, pw, ph + 4); ctx.clip();
   keys.forEach((k, i) => {
     const arr = H[k]; if (arr.length < 2) return;
@@ -599,7 +599,7 @@ function drawChart(cv, title, unit, keys, colors, names, minRange, step, now) {
 }
 
 // ---------------------------------------------------------------------------
-// Registrazione dataset
+// Dataset recording
 // ---------------------------------------------------------------------------
 const REC = { active: false, label: '', rows: [], session: 0, t0: null, stopAt: 0, counts: {}, countdown: null };
 function recordRow(now, s) {
@@ -622,20 +622,20 @@ function beep(freq, ms) {
   } catch (e) {}
 }
 function startRec() {
-  if (!S.source) { log('Prima connetti la scheda (o la demo)'); return; }
-  const label = $('label').value.trim().replace(/[,\n]/g, ' ') || 'senza_etichetta';
+  if (!S.source) { log('Connect the board (or the demo) first'); return; }
+  const label = $('label').value.trim().replace(/[,\n]/g, ' ') || 'unlabelled';
   const dur = +$('dur').value;
   const go = () => {
     $('countdown').style.display = 'none';
     REC.active = true; REC.label = label; REC.session++;
     REC.stopAt = dur ? performance.now() + dur * 1000 : 0;
     $('btnRec').textContent = '■ Stop'; $('btnRec').classList.add('rec-on');
-    beep(880, 150); log(`Registro "${label}"` + (dur ? ` per ${dur} s` : ''));
+    beep(880, 150); log(`Recording "${label}"` + (dur ? ` for ${dur} s` : ''));
   };
   if (!dur) return go();
   let n = 3; const cd = $('countdown');
   cd.style.display = 'flex'; cd.textContent = n; beep(520, 80);
-  $('btnRec').textContent = '✕ Annulla'; $('btnRec').classList.add('rec-on');
+  $('btnRec').textContent = '✕ Cancel'; $('btnRec').classList.add('rec-on');
   REC.countdown = setInterval(() => {
     n--;
     if (n > 0) { cd.textContent = n; beep(520, 80); }
@@ -646,16 +646,16 @@ function stopRec() {
   if (REC.countdown) { clearInterval(REC.countdown); REC.countdown = null; $('countdown').style.display = 'none'; }
   if (REC.active) { beep(440, 300); log(`Stop "${REC.label}"`); }
   REC.active = false; REC.stopAt = 0;
-  $('btnRec').textContent = '● Registra'; $('btnRec').classList.remove('rec-on');
+  $('btnRec').textContent = '● Record'; $('btnRec').classList.remove('rec-on');
   updateCounts();
 }
 function updateCounts() {
   const keys = Object.keys(REC.counts);
   $('btnCsv').disabled = $('btnClear').disabled = REC.rows.length === 0;
-  if (!keys.length) { $('counts').textContent = 'nessun dato registrato'; return; }
+  if (!keys.length) { $('counts').textContent = 'no data recorded'; return; }
   const hz = S.hz || 100;
-  $('counts').innerHTML = keys.map(k => `<b>${k.replace(/</g, '&lt;')}</b>: ${REC.counts[k]} campioni (~${(REC.counts[k] / hz).toFixed(0)} s)`).join('<br>')
-    + `<br>${REC.session} sessioni, ${REC.rows.length} righe totali`;
+  $('counts').innerHTML = keys.map(k => `<b>${k.replace(/</g, '&lt;')}</b>: ${REC.counts[k]} samples (~${(REC.counts[k] / hz).toFixed(0)} s)`).join('<br>')
+    + `<br>${REC.session} sessions, ${REC.rows.length} rows in total`;
 }
 function downloadCsv() {
   const head = 'session,label,t_s,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,qw,qx,qy,qz';
@@ -668,21 +668,21 @@ function downloadCsv() {
 }
 
 // ---------------------------------------------------------------------------
-// Ciclo di disegno
+// Draw loop
 // ---------------------------------------------------------------------------
 let frame = 0, lastStats = 0;
 function tick() {
   requestAnimationFrame(tick);
   const now = performance.now();
   const qd = displayQuat(now);
-  body.quaternion.set(qd[1], qd[3], -qd[2], qd[0]);    // sensore (Z su) → three.js (Y su)
+  body.quaternion.set(qd[1], qd[3], -qd[2], qd[0]);    // sensor (Z up) → three.js (Y up)
   updateLeds(qd, now / 1000);
   controls.update();
   renderer.render(scene, camera);
 
   if (++frame % 2 === 0) {
-    drawChart($('chartA'), 'Accelerometro', 'g', ['ax', 'ay', 'az', 'an'], ['#ff6b7d', '#6cf09a', '#59b8ff', '#ece8f6'], ['x', 'y', 'z', '|a|'], 2, 2, now);
-    drawChart($('chartG'), 'Giroscopio', '°/s', ['gx', 'gy', 'gz'], ['#ff6b7d', '#6cf09a', '#59b8ff'], ['x', 'y', 'z'], 250, 250, now);
+    drawChart($('chartA'), 'Accelerometer', 'g', ['ax', 'ay', 'az', 'an'], ['#ff6b7d', '#6cf09a', '#59b8ff', '#ece8f6'], ['x', 'y', 'z', '|a|'], 2, 2, now);
+    drawChart($('chartG'), 'Gyroscope', '°/s', ['gx', 'gy', 'gz'], ['#ff6b7d', '#6cf09a', '#59b8ff'], ['x', 'y', 'z'], 250, 250, now);
   }
   if (now - S.hzT0 >= 1000) { S.hz = S.hzN * 1000 / (now - S.hzT0); S.hzN = 0; S.hzT0 = now; }
   if (now - lastStats > 100) { lastStats = now; updateStats(now); }
@@ -692,7 +692,7 @@ function updateStats(now) {
   if (!live) {
     for (const id of ['sRpm', 'sTilt', 'sFace']) $(id).textContent = '—';
     $('sRate').innerHTML = '—<small>°/s</small>'; $('sAcc').innerHTML = '—<small>g</small>';
-    $('motion').textContent = S.source ? 'in attesa di dati…' : '—';
+    $('motion').textContent = S.source ? 'waiting for data…' : '—';
     $('sHz').innerHTML = (S.source ? '0' : '—') + '<small>Hz</small>';
     $('warn').style.display = 'none';
     return;
@@ -707,11 +707,11 @@ function updateStats(now) {
   $('sAcc').innerHTML = Math.hypot(S.a[0], S.a[1], S.a[2]).toFixed(2) + '<small>g</small>';
   $('motion').textContent = S.motion;
   $('sHz').innerHTML = Math.round(S.hz) + '<small>Hz</small>';
-  // avvisi di saturazione (picchi nell'ultimo secondo)
+  // saturation warnings (peaks in the last second)
   if (now - S.peakT0 > 1000) {
     const msgs = [];
-    if (S.peakG > 2200) msgs.push('Giroscopio al limite (±2000 °/s, circa 5,5 giri/s): sopra questa velocità l\'orientamento stimato perde precisione.');
-    if (S.peakA > 15.8) msgs.push('Accelerometro al limite (±16 g): colpo molto forte o scheda lontana dal centro di rotazione.');
+    if (S.peakG > 2200) msgs.push('Gyroscope at its limit (±2000 °/s, about 5.5 rev/s): above this speed the estimated orientation loses accuracy.');
+    if (S.peakA > 15.8) msgs.push('Accelerometer at its limit (±16 g): a very hard hit, or the board is far from the centre of rotation.');
     $('warn').innerHTML = msgs.join('<br>'); $('warn').style.display = msgs.length ? 'block' : 'none';
     S.peakG = 0; S.peakA = 0; S.peakT0 = now;
   }
@@ -719,7 +719,7 @@ function updateStats(now) {
 }
 
 // ---------------------------------------------------------------------------
-// Pulsanti
+// Buttons
 // ---------------------------------------------------------------------------
 $('btnSerial').onclick = connectSerial;
 $('btnBle').onclick = connectBle;
@@ -733,14 +733,14 @@ $('ledLayout').onchange = e => setLayout(e.target.value);
 $('btnSide').onclick = viewSide;
 $('btnRec').onclick = () => (REC.active || REC.countdown) ? stopRec() : startRec();
 $('btnCsv').onclick = downloadCsv;
-$('btnClear').onclick = () => { if (confirm('Cancellare tutti i dati registrati?')) { REC.rows = []; REC.counts = {}; REC.session = 0; REC.t0 = null; updateCounts(); } };
-for (const l of ['ferma', 'spin', 'wobble', 'lancio', 'flip', 'presa']) {
+$('btnClear').onclick = () => { if (confirm('Delete all recorded data?')) { REC.rows = []; REC.counts = {}; REC.session = 0; REC.t0 = null; updateCounts(); } };
+for (const l of ['still', 'spin', 'wobble', 'toss', 'flip', 'catch']) {
   const b = document.createElement('button'); b.textContent = l;
   b.onclick = () => { $('label').value = l; };
   $('quickLabels').appendChild(b);
 }
 applySupport();
-if (location.protocol === 'file:' && !('bluetooth' in navigator) && !('serial' in navigator)) log('Apri questa pagina con Chrome o Edge su computer.');
-log('Pronto. Collega la scheda via USB o Bluetooth, oppure prova la Demo.');
+if (location.protocol === 'file:' && !('bluetooth' in navigator) && !('serial' in navigator)) log('Open this page with Chrome or Edge on a computer.');
+log('Ready. Connect the board over USB or Bluetooth, or try the Demo.');
 requestAnimationFrame(tick);
 })();

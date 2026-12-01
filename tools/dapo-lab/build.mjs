@@ -1,5 +1,5 @@
-// Costruisce dapo-lab.html: un unico file che si apre anche offline.
-// three.js (solo i pezzi usati, src/three-entry.js) + src/app.js dentro src/template.html
+// Builds dapo-lab.html: a single file that also opens offline.
+// three.js (only the parts in use, src/three-entry.js) + src/app.js inside src/template.html
 //   npm install && npm run build
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -15,8 +15,8 @@ const three = outputFiles[0].text;
 const app = read('src/app.js');
 let html = read('src/template.html');
 for (const [mark, code] of [['/*__THREE__*/', three], ['/*__APP__*/', app]]) {
-  if (!html.includes(mark)) throw new Error(`segnaposto ${mark} mancante nel template`);
-  if (code.includes('</script')) throw new Error('il codice contiene </script>');
+  if (!html.includes(mark)) throw new Error(`placeholder ${mark} missing from the template`);
+  if (code.includes('</script')) throw new Error('the code contains </script>');
   html = html.split(mark).join(code);
 }
 writeFileSync(new URL('dapo-lab.html', here), html);

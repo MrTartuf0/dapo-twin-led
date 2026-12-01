@@ -1,22 +1,22 @@
-# Guida di costruzione: figure e PDF
+# Build guide: figures and PDF
 
-Il testo sta in [`docs/costruzione/guida-costruzione.md`](../../docs/costruzione/guida-costruzione.md), la versione
-inglese in [`docs/costruzione/build-guide.md`](../../docs/costruzione/build-guide.md).
-Questa cartella genera le figure SVG e i due PDF (copertina, testo, cartamodello 1:1 su quattro fogli A4).
+The text lives in [`docs/costruzione/build-guide.md`](../../docs/costruzione/build-guide.md), the Italian
+version in [`docs/costruzione/guida-costruzione.md`](../../docs/costruzione/guida-costruzione.md).
+This folder generates the SVG figures and the two PDFs (cover, text, 1:1 pattern on four A4 sheets).
 
 ```bash
 cd tools/guida
 npm install
-npm run build        # figure.mjs (SVG in docs/costruzione/img e img/en) + PDF in italiano e in inglese
-npm run pdf          # solo il PDF italiano
-npm run pdf:en       # solo il PDF inglese
+npm run build        # figure.mjs (SVGs in docs/costruzione/img and img/en) + PDFs in Italian and English
+npm run pdf          # Italian PDF only
+npm run pdf:en       # English PDF only
 ```
 
-Serve Chrome o Chromium: se non è in un percorso standard, impostalo con `CHROME_PATH=/percorso/chrome`.
+It needs Chrome or Chromium: if it is not in a standard location, set it with `CHROME_PATH=/path/to/chrome`.
 
-- `geometria.mjs`: la stella (due quadrati ruotati di 45°), margine di cucitura, misure. `node geometria.mjs` stampa i numeri.
-- `figure.mjs`: schema a blocchi, schema elettrico, centro della dapo, raggio, cartamodello, cucitura, strati, POV.
-  Ogni figura esce in italiano e, con la tabella di `figure-en.mjs`, in inglese. Se cambi o aggiungi una scritta
-  in una figura, aggiungi la traduzione in `figure-en.mjs`: lo script elenca le scritte senza traduzione ed esce con errore.
-- `build.mjs`: Markdown → HTML → PDF con Chrome headless; lo schema elettrico va su una pagina intera ruotata.
-  `node build.mjs en` usa il testo inglese, le figure di `img/en/` e le scritte inglesi di copertina e cartamodello.
+- `geometria.mjs`: the star (two squares rotated by 45°), seam allowance, measurements. `node geometria.mjs` prints the numbers.
+- `figure.mjs`: block diagram, circuit diagram, centre of the dapo, spoke, pattern, seam, layers, POV.
+  Every figure comes out in Italian and, through the table in `figure-en.mjs`, in English. If you change or add
+  a label in a figure, add its translation to `figure-en.mjs`: the script lists the labels with no translation and exits with an error.
+- `build.mjs`: Markdown → HTML → PDF with headless Chrome; the circuit diagram goes on a full, rotated page.
+  `node build.mjs en` uses the English text, the figures in `img/en/` and the English labels on the cover and pattern.

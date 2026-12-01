@@ -1,2 +1,2 @@
 #pragma once
-// finto Wire.h: il finto LSM6DS3 non usa I2C
+// fake Wire.h: the fake LSM6DS3 does not use I2C

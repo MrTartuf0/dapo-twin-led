@@ -1,13 +1,13 @@
 # Dataset
 
-Qui vanno i CSV registrati con il Dapo Lab (pulsante **Scarica CSV**). Formato in
-[docs/protocollo-dati.md](../docs/protocollo-dati.md#dataset-csv-dal-dapo-lab).
+This folder holds the CSV files recorded with the Dapo Lab (**Download CSV** button). The format is described in
+[docs/data-protocol.md](../docs/data-protocol.md#csv-dataset-from-the-dapo-lab).
 
-Convenzioni:
-- un file per giornata o per sessione di registrazione: `AAAAMMGG-descrizione.csv`
-- sempre almeno qualche sessione `ferma` e `spin` normale, così il modello impara anche il "niente di speciale"
-- annota qui sotto chi ha registrato, che dapo (prototipo, peso) e dove era montata la scheda
+Conventions:
+- one file per day or per recording session: `YYYYMMDD-description.csv`
+- always include a few `still` and normal `spin` sessions, so the model also learns "nothing special"
+- note below who recorded, which dapo (prototype, weight) and where the board was mounted
 
-| File | Dapo / montaggio | Note |
+| File | Dapo / mounting | Notes |
 |---|---|---|
 | | | |

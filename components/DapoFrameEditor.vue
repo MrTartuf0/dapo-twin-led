@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Editor della cornice: posiziona, scala e ruota un'immagine dentro la stella
- * del dapo, con anteprima. "Applica" rasterizza il risultato (PNG 1024×1024,
- * trasparente fuori dalla stella) pronto per il simulatore.
+ * Frame editor: positions, scales and rotates an image inside the dapo's star,
+ * with a preview. "Apply" rasterises the result (1024×1024 PNG,
+ * transparent outside the star) ready for the simulator.
  */
 const props = defineProps<{ file: File; title: string }>()
 const emit = defineEmits<{ apply: [dataUrl: string]; cancel: [] }>()
@@ -10,9 +10,9 @@ const emit = defineEmits<{ apply: [dataUrl: string]; cancel: [] }>()
 const PREVIEW = 380
 const canvas = ref<HTMLCanvasElement | null>(null)
 const img = ref<HTMLImageElement | null>(null)
-const scale = ref(1)       // 1 = "cover" della cornice
-const rot = ref(0)         // gradi
-const ox = ref(0)          // px di anteprima
+const scale = ref(1)       // 1 = "cover" of the frame
+const rot = ref(0)         // degrees
+const ox = ref(0)          // preview px
 const oy = ref(0)
 const error = ref('')
 let objectUrl = ''
@@ -34,7 +34,7 @@ function starPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: numb
   ctx.closePath()
 }
 
-/** scala "cover" di base: l'immagine riempie tutto il quadrato della cornice */
+/** base "cover" scale: the image fills the whole square of the frame */
 function coverScale(size: number) {
   const im = img.value!
   return Math.max(size / im.naturalWidth, size / im.naturalHeight)
@@ -60,7 +60,7 @@ function draw() {
   ctx.scale(dpr, dpr)
   ctx.fillStyle = '#0d0f13'; ctx.fillRect(0, 0, PREVIEW, PREVIEW)
   drawImage(ctx, PREVIEW)
-  // oscura fuori dalla stella
+  // darken outside the star
   ctx.save()
   ctx.beginPath(); ctx.rect(0, 0, PREVIEW, PREVIEW)
   STAR.forEach(([x, y], i) => {
@@ -73,7 +73,7 @@ function draw() {
   ctx.restore()
   starPath(ctx, PREVIEW / 2, PREVIEW / 2, PREVIEW / 2 - 0.5)
   ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 1.5; ctx.stroke()
-  // centro
+  // centre
   ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1
   ctx.beginPath(); ctx.moveTo(PREVIEW / 2 - 8, PREVIEW / 2); ctx.lineTo(PREVIEW / 2 + 8, PREVIEW / 2)
   ctx.moveTo(PREVIEW / 2, PREVIEW / 2 - 8); ctx.lineTo(PREVIEW / 2, PREVIEW / 2 + 8); ctx.stroke()
@@ -81,7 +81,7 @@ function draw() {
 
 watch([scale, rot, ox, oy], draw)
 
-/* ---- interazione: drag per spostare, rotella per zoom ---- */
+/* ---- interaction: drag to move, wheel to zoom ---- */
 let dragging = false, lx = 0, ly = 0
 function onDown(e: PointerEvent) { dragging = true; lx = e.clientX; ly = e.clientY; (e.target as Element).setPointerCapture(e.pointerId) }
 function onMove(e: PointerEvent) {
@@ -96,7 +96,7 @@ function onWheel(e: WheelEvent) {
 function fit() { scale.value = 1; rot.value = 0; ox.value = 0; oy.value = 0 }
 function contain() {
   const im = img.value!
-  // l'intera immagine dentro la stella (approssimando la stella con il suo quadrato interno)
+  // the whole image inside the star (approximating the star with its inner square)
   const inner = Math.SQRT1_2
   scale.value = Math.min(PREVIEW * inner / im.naturalWidth, PREVIEW * inner / im.naturalHeight) / coverScale(PREVIEW)
   rot.value = 0; ox.value = 0; oy.value = 0
@@ -116,7 +116,7 @@ onMounted(() => {
   objectUrl = URL.createObjectURL(props.file)
   const im = new Image()
   im.onload = () => { img.value = im; nextTick(draw) }
-  im.onerror = () => { error.value = 'Impossibile leggere l\'immagine' }
+  im.onerror = () => { error.value = 'Couldn\'t read the image' }
   im.src = objectUrl
 })
 onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
@@ -127,7 +127,7 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
     <div class="dialog">
       <header>
         <h3>{{ title }}</h3>
-        <span class="muted">Trascina per spostare · rotella per zoom</span>
+        <span class="muted">Drag to move · wheel to zoom</span>
       </header>
       <canvas
         ref="canvas" class="preview"
@@ -138,15 +138,15 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
       <label>Zoom <span>{{ Math.round(scale * 100) }}%</span>
         <input v-model.number="scale" type="range" min="0.2" max="6" step="0.01">
       </label>
-      <label>Rotazione <span>{{ rot }}°</span>
+      <label>Rotation <span>{{ rot }}°</span>
         <input v-model.number="rot" type="range" min="-180" max="180" step="1">
       </label>
       <div class="row">
-        <button @click="fit">Riempi</button>
-        <button @click="contain">Tutta dentro</button>
+        <button @click="fit">Fill</button>
+        <button @click="contain">Fit inside</button>
         <span class="spacer" />
-        <button @click="emit('cancel')">Annulla</button>
-        <button class="primary" :disabled="!img" @click="apply">Applica</button>
+        <button @click="emit('cancel')">Cancel</button>
+        <button class="primary" :disabled="!img" @click="apply">Apply</button>
       </div>
     </div>
   </div>

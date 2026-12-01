@@ -6,7 +6,7 @@ const frontFile = ref<string | null>(null)
 const backFile = ref<string | null>(null)
 const error = ref('')
 
-/* editor della cornice: a quale lato / design è destinato il risultato */
+/* frame editor: which side / design the result goes to */
 const editing = ref<{ file: File; side: 'front' | 'back'; designId?: string } | null>(null)
 
 onMounted(() => {
@@ -15,8 +15,8 @@ onMounted(() => {
 })
 onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 
-/* ---- incolla dagli appunti ---- */
-/** Estrae un'immagine (o un SVG come testo) da un DataTransfer/ClipboardItem */
+/* ---- paste from the clipboard ---- */
+/** Extracts an image (or an SVG as text) from a DataTransfer/ClipboardItem */
 function fileFromClipboardData(data: DataTransfer | null): File | null {
   if (!data) return null
   for (const item of Array.from(data.items)) {
@@ -34,7 +34,7 @@ function openEditorWithFile(file: File, side: 'front' | 'back', designId?: strin
   editing.value = { file, side, designId }
 }
 
-/** Cmd/Ctrl+V ovunque nella pagina: va sul lato ancora vuoto (fronte, poi retro) */
+/** Cmd/Ctrl+V anywhere on the page: goes to the side that is still empty (front, then back) */
 function onPaste(e: ClipboardEvent) {
   if (editing.value) return
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
@@ -45,11 +45,11 @@ function onPaste(e: ClipboardEvent) {
   openEditorWithFile(file, side)
 }
 
-/** Bottone "Incolla": legge gli appunti via API (richiede il permesso del browser) */
+/** "Paste" button: reads the clipboard through the API (needs the browser's permission) */
 async function pasteFor(side: 'front' | 'back', designId?: string) {
   error.value = ''
   try {
-    if (!navigator.clipboard?.read) throw new Error('Il browser non supporta la lettura degli appunti: usa Cmd/Ctrl+V')
+    if (!navigator.clipboard?.read) throw new Error('This browser can\'t read the clipboard: use Cmd/Ctrl+V')
     const items = await navigator.clipboard.read()
     for (const item of items) {
       const type = item.types.find(t => t.startsWith('image/'))
@@ -66,9 +66,9 @@ async function pasteFor(side: 'front' | 'back', designId?: string) {
         }
       }
     }
-    error.value = 'Negli appunti non c\'è un\'immagine'
+    error.value = 'There is no image in the clipboard'
   } catch (err: any) {
-    error.value = err?.name === 'NotAllowedError' ? 'Permesso appunti negato: usa Cmd/Ctrl+V' : (err.message || 'Impossibile leggere gli appunti')
+    error.value = err?.name === 'NotAllowedError' ? 'Clipboard permission denied: use Cmd/Ctrl+V' : (err.message || 'Couldn\'t read the clipboard')
   }
 }
 
@@ -82,7 +82,7 @@ function openEditor(side: 'front' | 'back', e: Event, designId?: string) {
   input.value = ''
   if (!file) return
   const isSvg = file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')
-  if (!isSvg && !file.type.startsWith('image/')) { error.value = 'Carica un SVG o un\'immagine (PNG, JPG, WebP)'; return }
+  if (!isSvg && !file.type.startsWith('image/')) { error.value = 'Upload an SVG or an image (PNG, JPG, WebP)'; return }
   editing.value = { file, side, designId }
 }
 
@@ -98,7 +98,7 @@ function onApply(dataUrl: string) {
 
 function save() {
   if (!frontFile.value || !backFile.value) {
-    error.value = 'Carica sia il fronte che il retro'
+    error.value = 'Upload both the front and the back'
     return
   }
   add({ name: name.value.trim() || `Dapo ${designs.value.length + 1}`, front: frontFile.value, back: backFile.value })
@@ -111,7 +111,7 @@ function clearDraft() {
   activeId.value = null
 }
 
-const editorTitle = computed(() => editing.value ? (editing.value.side === 'front' ? 'Fronte' : 'Retro') + ' — posiziona nella cornice' : '')
+const editorTitle = computed(() => editing.value ? (editing.value.side === 'front' ? 'Front' : 'Back') + ' — position it in the frame' : '')
 </script>
 
 <template>
@@ -119,39 +119,39 @@ const editorTitle = computed(() => editing.value ? (editing.value.side === 'fron
     <aside class="sidebar">
       <AppNav />
       <h1>Dapo Twin</h1>
-      <p class="hint">Carica un'immagine per lato (SVG, PNG, JPG…): la posizioni nella cornice e viene rasterizzata nella forma del dapo.</p>
+      <p class="hint">Upload one image per side (SVG, PNG, JPG…): position it in the frame and it is rasterised into the dapo's shape.</p>
 
       <section class="card">
-        <h2>Nuovo dapo</h2>
-        <input v-model="name" class="text" type="text" placeholder="Nome (opzionale)">
+        <h2>New dapo</h2>
+        <input v-model="name" class="text" type="text" placeholder="Name (optional)">
 
         <div class="side">
           <label class="file" :class="{ ok: frontFile }">
-            <span>Fronte</span>
+            <span>Front</span>
             <input type="file" accept="image/*,.svg" @change="openEditor('front', $event)">
             <img v-if="frontFile" :src="frontFile" alt="">
           </label>
-          <button class="paste" title="Incolla dagli appunti" @click="pasteFor('front')">Incolla</button>
+          <button class="paste" title="Paste from the clipboard" @click="pasteFor('front')">Paste</button>
         </div>
         <div class="side">
           <label class="file" :class="{ ok: backFile }">
-            <span>Retro</span>
+            <span>Back</span>
             <input type="file" accept="image/*,.svg" @change="openEditor('back', $event)">
             <img v-if="backFile" :src="backFile" alt="">
           </label>
-          <button class="paste" title="Incolla dagli appunti" @click="pasteFor('back')">Incolla</button>
+          <button class="paste" title="Paste from the clipboard" @click="pasteFor('back')">Paste</button>
         </div>
-        <p class="hint">Oppure Cmd/Ctrl+V con un'immagine negli appunti (va sul primo lato vuoto).</p>
+        <p class="hint">Or press Cmd/Ctrl+V with an image in the clipboard (it goes to the first empty side).</p>
 
         <p v-if="error" class="error">{{ error }}</p>
         <div class="row">
-          <button class="primary" @click="save">Salva dapo</button>
-          <button @click="clearDraft">Pulisci</button>
+          <button class="primary" @click="save">Save dapo</button>
+          <button @click="clearDraft">Clear</button>
         </div>
       </section>
 
       <section class="card" v-if="designs.length">
-        <h2>I tuoi dapi</h2>
+        <h2>Your dapos</h2>
         <ul class="list">
           <li v-for="d in designs" :key="d.id" :class="{ active: d.id === activeId }">
             <button class="pick" @click="activeId = d.id">
@@ -159,11 +159,11 @@ const editorTitle = computed(() => editing.value ? (editing.value.side === 'fron
               <span>{{ d.name }}</span>
             </button>
             <div class="mini">
-              <label title="Sostituisci fronte">F<input type="file" accept="image/*,.svg" @change="openEditor('front', $event, d.id)"></label>
-              <label title="Sostituisci retro">R<input type="file" accept="image/*,.svg" @change="openEditor('back', $event, d.id)"></label>
-              <button class="del" title="Incolla sul fronte" @click="pasteFor('front', d.id)">⎘F</button>
-              <button class="del" title="Incolla sul retro" @click="pasteFor('back', d.id)">⎘R</button>
-              <button class="del" title="Elimina" @click="remove(d.id)">✕</button>
+              <label title="Replace front">F<input type="file" accept="image/*,.svg" @change="openEditor('front', $event, d.id)"></label>
+              <label title="Replace back">B<input type="file" accept="image/*,.svg" @change="openEditor('back', $event, d.id)"></label>
+              <button class="del" title="Paste on the front" @click="pasteFor('front', d.id)">⎘F</button>
+              <button class="del" title="Paste on the back" @click="pasteFor('back', d.id)">⎘B</button>
+              <button class="del" title="Delete" @click="remove(d.id)">✕</button>
             </div>
           </li>
         </ul>
@@ -172,8 +172,8 @@ const editorTitle = computed(() => editing.value ? (editing.value.side === 'fron
 
     <section class="main">
       <header class="top">
-        <h2>{{ active?.name ?? (frontFile || backFile ? 'Anteprima' : 'Esempio') }}</h2>
-        <span class="muted">Click/Spazio = flick · D = giro di dito · P = pinch · B = boomerang · F = gira lato</span>
+        <h2>{{ active?.name ?? (frontFile || backFile ? 'Preview' : 'Example') }}</h2>
+        <span class="muted">Click/Space = flick · D = finger spin · P = pinch · B = boomerang · F = flip side</span>
       </header>
       <DapoViewer :front="previewFront" :back="previewBack" />
       <div class="panels">
@@ -268,8 +268,8 @@ h2 { margin: 0 0 0.8rem; font-size: 1rem; }
 }
 .mini input { display: none; }
 .mini .del:hover { color: #ff7b7b; border-color: #ff7b7b; }
-.mini .del[title^="Incolla"] { width: auto; padding: 0 5px; }
-.mini .del[title^="Incolla"]:hover { color: var(--accent-2); border-color: var(--accent-2); }
+.mini .del[title^="Paste"] { width: auto; padding: 0 5px; }
+.mini .del[title^="Paste"]:hover { color: var(--accent-2); border-color: var(--accent-2); }
 
 .main { padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
 .panels { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1rem; align-items: start; }
