@@ -43,7 +43,10 @@ no longer fits: the bootloader OTA mode (`u` command + nRF Connect) and USB (`.u
   for each point, 4 spokes = 12 (it flickers). For colour-only effects 4 are enough.
 
 ### LED type — decided (guide, section 2.3)
-4 mm APA102-2020 for the prototypes, HD107S-2020 (or HD108) on a flexible circuit in version 2.
+Two-wire 2020 LEDs: APA102-2020 or HD107S-2020 strips for the prototypes (a 1 m test piece at 144 LEDs/m first),
+HD107S-2020 on a double-sided flexible circuit in version 2 (guide, section 2.10). Dense spokes (more than about
+60 LEDs/m) only with HD107S, because APA102s draw 0.7–1 mA each even when dark. There is no addressable, fast LED
+that lights both faces: COB filaments are single colour and have no pixels, "360°" neon uses two rows of LEDs.
 
 | | APA102 / SK9822 | WS2812 / SK6812 |
 |---|---|---|
@@ -53,7 +56,8 @@ no longer fits: the bootloader OTA mode (`u` command + nRF Connect) and USB (`.u
 | Suited to POV | ✅ | ⚠️ borderline |
 
 ### One side or two — decided: two (guide, section 2.4)
-Two strips back to back on each spoke, in a single zig-zag chain: 8 × 2 × 16 = 256 LEDs.
+One strip per spoke folded at the tip (out on face A, back on face B), in a single zig-zag chain: 8 × 2 × 16 = 256
+LEDs at 60 LEDs/m, 624 at 144 LEDs/m. A whole dapo takes about 4.4 m of strip, whatever the density.
 The power draw depends on the firmware current cap; the idle current doubles and is cut with a MOSFET.
 
 ## Electrical
@@ -66,8 +70,18 @@ The power draw depends on the firmware current cap; the idle current doubles and
 ## Fabric
 - **Lycra/elastane** like real dapos (same behaviour when spinning), in a **light, opaque colour** over the LEDs:
   white, cream, pastel. Printed or dark fabric blocks the light. Quick test: phone torch behind the fabric.
-- The **LED-to-fabric distance** matters more than the type of cloth: 2 outer layers + a thin layer of wadding or 3D
-  spacer mesh in between, instead of 4 layers of lycra. It keeps the LEDs away from the fabric and cushions the catches.
+- **Free outer skins.** In the vertical pinch you grab only the outer, stretchiest layer and twist it. So the LED
+  version has two skins of very stretchy lycra joined to the rest only at the edge (and at the hole on face B), over
+  a **sealed inner shell** of smooth waterproof stretch fabric that holds the diffusers and the core with the spokes.
+- The **LED-to-fabric distance** matters more than the type of cloth: a thin layer of wadding or 3D spacer mesh
+  inside the shell keeps the LEDs away from the fabric and cushions the catches.
+
+## Water and wiring
+- The dapo is often **sprayed with water** for grip. Every part is sealed on its own (coated strips, adhesive
+  heat-shrink on the joints, conformal coating and a gasketed case for the hub, batteries in a sealed pouch); the
+  shell is the second barrier.
+- **No conductive thread** for power and data: stainless thread is 33–52 Ω/m, meant for under 50–100 mA, and bare
+  (it shorts when wet). Stranded silicone wire laid in a zigzag instead.
 - **White nylon ripstop** diffuses well even in contact, but it does not stretch: it would change the feel.
 
 ## Before soldering

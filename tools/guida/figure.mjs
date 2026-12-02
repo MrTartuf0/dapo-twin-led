@@ -549,15 +549,24 @@ function figCucitura() {
 // ---------------------------------------------------------------------------
 // 7. Cross-section of the layers
 function figStrati() {
-  const W = 1000, H = 490
+  const W = 1000, H = 505
   let b = ''
   b += T(24, 30, 'Sezione della dapo LED (esplosa, spessori esagerati)', { size: 17, weight: 600 })
   const x0 = 40, x1 = 800
-  const layer = (y, h, fill, label, sub, o = {}) => R(o.x ?? x0, y, (o.x1 ?? x1) - (o.x ?? x0), h, { fill, stroke: C.line, sw: 1, rx: 3 }) + T(x1 + 12, y + h / 2 + 2, label, { size: 12, weight: 600 }) + (sub ? T(x1 + 12, y + h / 2 + 16, sub, { size: 10.5, fill: C.muted }) : '')
+  const shell = '#e2f3f6'
+  // label on the right at its own height, with a short leader to the layer
+  const lab = (ly, yl, label, sub) => L(x1 + 2, ly, x1 + 10, yl - 4, { stroke: C.line, w: 1 }) + T(x1 + 14, yl, label, { size: 12, weight: 600 }) + (sub ? T(x1 + 14, yl + 13, sub, { size: 10.5, fill: C.muted }) : '')
+  const layer = (y, h, fill, yl, label, sub, o = {}) => R(o.x ?? x0, y, (o.x1 ?? x1) - (o.x ?? x0), h, { fill, stroke: C.line, sw: 1, rx: 3 }) + lab(y + h / 2, yl, label, sub)
   b += T(x0, 62, '← centro (dito)', { size: 11.5, fill: C.orange }) + T(x1, 62, 'bordo →', { size: 11.5, anchor: 'end', fill: C.muted })
-  b += layer(80, 14, C.lycra, 'Faccia A', 'lycra chiara 180–220 g/m²')
-  b += layer(112, 22, '#f7f7f7', 'Diffusore', 'ovatta 2–3 mm o rete 3D', { x1: x1 - 40 })
-  b += layer(152, 10, C.mesh, 'Anima', 'power mesh bianca')
+  // skin A, free: the pinch lifts it alone
+  b += P(`M${x0},86 L366,86 Q382,86 390,52 Q398,86 414,86 L${x1},86`, { stroke: C.line, w: 12 })
+  b += P(`M${x0},86 L366,86 Q382,86 390,52 Q398,86 414,86 L${x1},86`, { stroke: C.lycra, w: 10 })
+  b += Ci(379, 58, 7, { fill: C.finger, stroke: C.orange, sw: 1.4 }) + Ci(401, 58, 7, { fill: C.finger, stroke: C.orange, sw: 1.4 })
+  b += T(418, 56, 'pinch: le dita prendono solo la pelle', { size: 11.5, fill: C.orange })
+  b += lab(86, 84, 'Pelle A', 'lycra molto elastica')
+  b += layer(97, 10, shell, 112, 'Guscio A', 'stagno, elastico, liscio')
+  b += layer(112, 22, '#f7f7f7', 141, 'Diffusore', 'ovatta sottile, asciutta', { x1: x1 - 40 })
+  b += layer(152, 10, C.mesh, 170, 'Anima', 'power mesh bianca')
   // channels and spokes
   for (const cxp of [260, 520]) {
     b += P(`M${cxp - 26},${158} Q${cxp},${128} ${cxp + 26},${158}`, { stroke: C.purple, w: 2, fill: 'rgba(109,72,201,0.08)' })
@@ -568,26 +577,28 @@ function figStrati() {
     b += P(`M${cxp - 3},${171} L${cxp - 14},${196} M${cxp + 3},${171} L${cxp + 14},${196}`, { stroke: C.yellow, w: 1.2, dash: '3 3' })
   }
   b += T(400, 212, 'canale = nastro cucito sull’anima con due cuciture a 8–9 mm; dentro scorre il raggio a doppia faccia', { size: 11.5, anchor: 'middle', fill: C.purple })
-  b += layer(228, 22, '#f7f7f7', 'Diffusore', 'come sopra', { x1: x1 - 40 })
-  // side B with lid
-  b += R(x0 + 230, 268, x1 - x0 - 230, 14, { fill: C.lycra, stroke: C.line, sw: 1, rx: 3 }) + T(x1 + 12, 278, 'Faccia B', { size: 12, weight: 600 }) + T(x1 + 12, 292, 'lycra, con apertura', { size: 10.5, fill: C.muted }) + T(x1 + 12, 306, 'centrale', { size: 10.5, fill: C.muted })
-  b += R(x0, 290, 270, 14, { fill: '#e3dcf6', stroke: C.purple, sw: 1.2, rx: 3 })
-  b += T(x0 + 4, 324, 'coperchio centrale (doppio strato) sovrapposto 2 cm, chiuso da bottoni a pressione', { size: 11.5, fill: C.purple })
-  b += Ci(x0 + 248, 283, 5, { fill: '#fff', stroke: C.purple, sw: 1.6 })
+  b += layer(228, 22, '#f7f7f7', 238, 'Diffusore', 'come sopra', { x1: x1 - 40 })
+  // shell B and skin B with the central opening, lid
+  b += R(x0 + 230, 256, x1 - x0 - 230, 10, { fill: shell, stroke: C.line, sw: 1, rx: 3 }) + lab(261, 266, 'Guscio B', 'con apertura centrale')
+  b += R(x0 + 230, 274, x1 - x0 - 230, 12, { fill: C.lycra, stroke: C.line, sw: 1, rx: 3 }) + lab(280, 294, 'Pelle B', 'lycra, con apertura centrale')
+  b += R(x0, 296, 270, 14, { fill: '#e3dcf6', stroke: C.purple, sw: 1.2, rx: 3 })
+  b += T(x0 + 4, 330, 'coperchio centrale (doppio strato) sovrapposto 2 cm, chiuso da bottoni a pressione', { size: 11.5, fill: C.purple })
+  b += Ci(x0 + 248, 291, 5, { fill: '#fff', stroke: C.purple, sw: 1.6 })
   // pocket and battery
   b += R(x0 + 70, 254, 110, 12, { fill: C.batt, stroke: C.ink, sw: 1, rx: 2 })
   b += T(x0 + 125, 246, 'batteria nella sua tasca', { size: 10.5, anchor: 'middle', fill: C.muted })
   // edge seam
-  b += L(x1 - 8, 72, x1 - 8, 312, { stroke: C.purple, w: 2, dash: '6 4' })
-  b += T(x1 - 14, 345, 'cucitura del bordo: prende facce + anima', { size: 11.5, anchor: 'end', fill: C.purple })
-  b += T(x1 - 14, 360, 'i diffusori si fermano 1,5 cm prima (meno spessore)', { size: 11.5, anchor: 'end', fill: C.muted })
+  b += L(x1 - 8, 72, x1 - 8, 318, { stroke: C.purple, w: 2, dash: '6 4' })
+  b += T(x1 - 14, 352, 'cucitura del bordo: prende pelli, gusci e anima', { size: 11.5, anchor: 'end', fill: C.purple })
+  b += T(x1 - 14, 367, 'i diffusori si fermano 1,5 cm prima (meno spessore)', { size: 11.5, anchor: 'end', fill: C.muted })
   // rules
   const rules = [
+    'Le pelli sono unite al resto solo dalla cucitura del bordo e, sulla faccia B, dal bordino del foro: nessuna impuntura le attraversa.',
     'Il raggio è fissato solo dal lato del centro: in punta resta ~0,8 cm di gioco nel canale, così la lycra può allungarsi.',
-    'Nessuna cucitura attraversa un canale: le impunture di trapunta (facoltative) stanno solo nelle valli.',
+    'Lo spruzzo bagna solo le pelli: il guscio tiene asciutto l’interno, e l’elettronica è comunque sigillata pezzo per pezzo.',
     'Più distanza LED–tessuto = luce più morbida ma pixel POV meno nitidi: la scelta si fa con i campioni (vedi prove).',
   ]
-  rules.forEach((r, i) => { b += T(x0, 400 + i * 22, '• ' + r, { size: 12 }) })
+  rules.forEach((r, i) => { b += T(x0, 412 + i * 24, '• ' + r, { size: 12 }) })
   return svg(W, H, b, 'Sezione degli strati')
 }
 

@@ -13,18 +13,18 @@ import { starGeometry } from './geometria.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const DOCS = join(HERE, '../../docs/costruzione')
-const VERSIONE = '0.1'
+const VERSIONE = '0.2'
 const LANG = (process.argv[2] || process.env.GUIDE_LANG || 'it') === 'en' ? 'en' : 'it'
 
 // Fixed text of the cover, contents, footer and pattern, in both languages.
 const S = {
   it: {
     md: 'guida-costruzione.md', out: 'dapo-twin-guida-costruzione.pdf', html: 'it', pdf: 'it-IT',
-    date: '26 novembre 2026', version: 'Versione',
+    date: '2 dicembre 2026', version: 'Versione',
     toc: 'Indice', idToc: 'indice', idSources: 'appendice-c-fonti', idPattern: 'appendice-d-cartamodello-1-1',
     kicker: 'Dapo Twin · ricerca e sviluppo', title: 'Guida di costruzione<br>e analisi',
     sub: 'Elettronica, saldature, cucito da zero, materiali, costi e vendita<br>di una dapo con LED reattivi e immagini POV',
-    specs: 'XIAO nRF52840 Sense · 256 LED su 8 raggi e 2 facce · 2 LiPo da 600 mAh',
+    specs: 'XIAO nRF52840 Sense · 256–624 LED su 8 raggi e 2 facce · 2 LiPo da 600 mAh',
     links: 'Repository: github.com/MrTartuf0/dapo-twin-led · Simulatore: dapo-twin.netlify.app',
     footer: 'Dapo Twin · Guida di costruzione e analisi',
     docTitle: 'Dapo Twin — Guida di costruzione e analisi',
@@ -41,11 +41,11 @@ const S = {
   },
   en: {
     md: 'build-guide.md', out: 'dapo-twin-build-guide.pdf', html: 'en', pdf: 'en-GB',
-    date: '26 November 2026', version: 'Version',
+    date: '2 December 2026', version: 'Version',
     toc: 'Contents', idToc: 'contents', idSources: 'appendix-c-sources', idPattern: 'appendix-d-1-1-pattern',
     kicker: 'Dapo Twin · research and development', title: 'Build guide<br>and analysis',
     sub: 'Electronics, soldering, sewing from scratch, materials, costs<br>and selling of a dapo with reactive LEDs and POV images',
-    specs: 'XIAO nRF52840 Sense · 256 LEDs on 8 spokes and 2 faces · 2 × 600 mAh LiPo',
+    specs: 'XIAO nRF52840 Sense · 256–624 LEDs on 8 spokes and 2 faces · 2 × 600 mAh LiPo',
     links: 'Repository: github.com/MrTartuf0/dapo-twin-led · Simulator: dapo-twin.netlify.app',
     footer: 'Dapo Twin · Build guide and analysis',
     docTitle: 'Dapo Twin — Build guide and analysis',

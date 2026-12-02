@@ -1,6 +1,6 @@
 # Dapo Twin — guida di costruzione e analisi
 
-**Versione 0.1 · 26 novembre 2026 · documento di ricerca e sviluppo**
+**Versione 0.2 · 2 dicembre 2026 · documento di ricerca e sviluppo**
 
 Questa guida raccoglie tutto quello che serve per passare dal prototipo attuale (XIAO + batteria) a una dapo
 con LED reattivi cucita da zero: elettronica, saldature, cucito per principianti, materiali, costi e una
@@ -11,23 +11,40 @@ con un prototipo: è normale, è ricerca e sviluppo. Quando trovi un dubbio anno
 > i LED. Con i LED alimentati direttamente dalla LiPo (3,0–4,2 V) è **fuori specifica**: quel chip vuole 4,5–5,5 V.
 > Il componente giusto è lo **SN74LV1T34** (uno per il clock e uno per i dati). Il perché è nella sezione 2.2.
 
+> **Novità della versione 0.2.**
+> - **Vertical pinch e acqua.** Nel vertical pinch si prende solo lo strato esterno, il più elastico, e prima di
+>   giocare la dapo viene spesso spruzzata d'acqua per avere più presa. Per questo la versione LED ha **pelli esterne
+>   libere** sopra un **guscio interno stagno** (sezioni 0, 4.6 e 5), e ogni parte elettronica è sigillata per conto
+>   suo (sezione 2.9).
+> - **Niente filo conduttivo** per alimentazione e dati: ha troppa resistenza ed è nudo (sezione 2.9).
+> - **LED:** non esiste un LED indirizzabile e veloce che illumini tutte e due le facce; basta una striscia per
+>   raggio ripiegata in punta (8 pezzi, non 16). Raggi più densi, cosa si trova in vendita e quanta striscia serve per
+>   una dapo intera: sezione 2.3.
+> - **Versione 2:** raggi su circuito flessibile a doppia faccia, già montati, niente da saldare (sezione 2.10).
+> - **Il POV a confronto con i pixel poi**, e come ottenere immagini più nitide (sezione 3).
+> - **Piano:** le prove economiche che decidono il progetto, e la corsia veloce verso la versione 2 con il viaggio a
+>   Shenzhen a gennaio, prima del Capodanno cinese (sezione 8).
+
 ## 0. Le decisioni in una pagina
 
 | Tema | Scelta consigliata | Perché | Da verificare |
 |---|---|---|---|
-| LED | **Prototipo:** striscia APA102-2020 da 4 mm, 60 LED/m. **Versione 2:** HD107S-2020 su circuito flessibile su misura; HD108 se esiste in formato 2020 | PWM veloce (≥ 19 kHz): niente scie tratteggiate quando gira, adatti alle immagini POV | funzionamento a 3,3–4,2 V; corrente a riposo |
-| Quanti LED | 8 raggi × 2 facce × 16 LED = **256** | luce verso le punte, su entrambe le facce | — |
+| LED | **Prototipo:** striscia 2020 a due fili (APA102-2020, oppure HD107S-2020 se il preventivo è ragionevole), **un pezzo per raggio ripiegato in punta**. **Versione 2:** un circuito flessibile a doppia faccia per raggio con HD107S-2020, già montato (sezione 2.10) | PWM veloce (≥ 19 kHz): niente scie tratteggiate quando gira, adatti alle immagini POV | funzionamento a 3,3–4,2 V; corrente a riposo; la piega in punta |
+| Quanti LED | 8 raggi × 2 facce × 16 LED = **256** a 60 LED/m; fino a 39 per faccia = **624** a 144 LED/m, solo con HD107S | raggi più densi = immagini POV più nitide | corrente a riposo |
 | Alimentazione LED | **direttamente dalla LiPo** (3,0–4,2 V) | circa +45% di autonomia rispetto a un elevatore a 5 V | colori sotto 3,6 V |
 | Traslatore di livello | **2× SN74LV1T34** alimentati dalla linea LED | funziona da 1,65 a 5,5 V; il 74AHCT125 no | — |
 | Interruttore dei LED | P-MOSFET AO3401A + BSS138 | i LED spenti consumano lo stesso fino a 0,2 A: va tolta l'alimentazione | — |
 | Batteria | **2 LiPo protette da 600 mAh** in parallelo, una di fronte all'altra | bilanciamento; ~1,6 h in uso normale | corrente massima delle celle |
 | Ricarica | caricatore da 500 mA con la sua USB-C | la XIAO carica a 50–100 mA: 12–24 ore | temperatura nella tasca |
 | Accensione | **nessun pulsante esterno**: risveglio col movimento + gesto, spegnimento automatico e da app, spina nascosta nella tasca | nessuno spegnimento accidentale durante i trick | soglie dei gesti |
-| Tessuto | lycra chiara + diffusore sottile + "anima" in power mesh con i canali dei raggi | luce morbida su entrambe le facce, si comporta come una dapo vera | campioni di diffusione |
-| Misure | 67 cm da punta a punta, peso finale 260–330 g | come le dapo in commercio | sensazione in mano |
+| Tessuto | **pelli esterne libere** in lycra molto elastica sopra un **guscio interno stagno** (tessuto elastico impermeabile) che contiene i diffusori e l'"anima" in power mesh con i canali dei raggi | il vertical pinch prende solo la pelle; lo spruzzo d'acqua bagna solo la pelle | mappa delle prese, campione di pelle, campioni di diffusione asciutti e bagnati |
+| Acqua | ogni parte sigillata per conto suo (strisce rivestite, scheda hub verniciata in una custodia di TPU con guarnizione, batterie in una busta sigillata); il guscio è la seconda barriera | la dapo viene spruzzata per avere presa | prova di spruzzo con i LED accesi |
+| Cablaggio | filo multipolare in silicone posato a zig-zag; **niente filo conduttivo** per alimentazione e dati | il filo conduttivo fa 33–52 Ω/m ed è nudo: perde tensione e va in corto da bagnato | — |
+| Misure | 67 cm da punta a punta, peso finale 300–340 g | come le dapo in commercio | sensazione in mano |
 | Accesso all'elettronica | coperchio centrale sulla faccia B, chiuso da bottoni a pressione | batteria sostituibile (obbligo UE dal 2027), si gira la dapo attraverso il foro | comfort sul dito |
 
-**Il percorso consigliato:** prima impari a cucire una dapo normale (prototipo P1), poi ne fai una con i pesi
+**Il percorso consigliato:** prima le prove economiche che decidono il progetto (dove pinzi, quanta acqua, come
+scorre la pelle: sezione 8, fase 0b), poi impari a cucire una dapo normale (prototipo P1), poi ne fai una con i pesi
 finti dell'elettronica (P2), intanto al banco costruisci e provi un raggio LED completo, poi metà dapo LED (P3) e
 infine quella completa (P4). Il piano dettagliato è nella sezione 8.
 
@@ -36,26 +53,30 @@ infine quella completa (P4). Il piano dettagliato è nella sezione 8.
 ![Schema a blocchi dell'elettronica](img/fig-blocchi.svg)
 
 La dapo è una stella a 8 punte di lycra. Al centro, in quattro "valli" alternate, stanno due batterie, la XIAO
-e una piccola scheda di potenza. Da lì partono 8 raggi di LED verso le punte. Ogni raggio è fatto di due
-strisce incollate schiena contro schiena: una illumina la faccia A, l'altra la faccia B.
-Tutti i 256 LED sono un'unica catena: il firmware sa quale LED è dove e lo colora in base al movimento
-misurato dall'IMU.
+e una piccola scheda di potenza. Da lì partono 8 raggi di LED verso le punte. Ogni raggio è una sola striscia
+ripiegata in punta: va verso l'esterno sulla faccia A e torna sulla faccia B, con i LED rivolti dall'altra parte
+(nella versione 2, un circuito flessibile con i LED su entrambe le facce).
+Tutti i LED (256 a 60 LED/m) sono un'unica catena: il firmware sa quale LED è dove e lo colora in base al
+movimento misurato dall'IMU. All'esterno, due pelli di lycra molto elastica, libere sopra un guscio interno stagno:
+le pelli sono quello che pinzi e quello che si bagna.
 
 **Budget di peso (stima):**
 
 | Parte | Peso |
 |---|---|
-| Facce A e B (lycra 190 g/m², 0,263 m² ciascuna) | ~100 g |
-| Anima in power mesh, diffusori in ovatta sottile (con foro centrale) | ~60 g |
-| Coperchio, bordo del foro, bottoni, canali, filo | ~25 g |
-| Strisce LED (4,3 m da 4 mm) e cavi | ~25 g |
+| Pelli A e B (lycra 190 g/m², 0,263 m² ciascuna) | ~100 g |
+| Gusci A e B (tessuto elastico impermeabile, ~120 g/m²) | ~63 g |
+| Diffusori in ovatta sottile (80 g/m², con foro centrale), anima in power mesh | ~60 g |
+| Coperchio, bordo del foro, bottoni, canali, nastro per le cuciture, filo | ~28 g |
+| Strisce LED (4,4 m da 4–5 mm) e cavi | ~30 g |
 | 2 batterie da 600 mAh | ~24 g |
-| XIAO, scheda di potenza, custodie | ~20 g |
-| **Totale** | **~255 g** |
+| XIAO, scheda di potenza, custodie sigillate | ~25 g |
+| **Totale** | **~330 g** |
 
-Le dapo in commercio pesano 350–370 g. La nostra è più leggera: se in mano ti sembra "vuota", si aggiunge peso
+Le dapo in commercio pesano 350–370 g: con il guscio ci avviciniamo. Se in mano ti sembra "vuota", si aggiunge peso
 dove serve (lycra più pesante, oppure un cordoncino nel bordo che porta 15–20 g sul perimetro e rende lo spin
-più stabile). Lo si decide con i prototipi, non a tavolino.
+più stabile); se ti sembra pesante, si risparmia su guscio e diffusori. Lo si decide con i prototipi, non a
+tavolino.
 
 ## 2. Elettronica
 
@@ -124,18 +145,20 @@ Quello che conta su un oggetto che gira:
 |---|---|---|---|---|---|---|---|
 | APA102-2020 | ~19–20 kHz | ~20–30 MHz | 8 bit | con un secondo PWM lento: tienila al massimo | ~0,7–1 mA per LED | **striscia in vendita** | prototipo |
 | SK9822-2020 | 4,7 kHz | 30 MHz | 8 bit | a corrente (bene) | simile | qualche striscia | PWM al limite |
-| HD107S-2020 | ~26–27 kHz | 40 MHz | 8 bit | a corrente costante | ~0 secondo il datasheet | solo chip sfusi | **versione 2** |
+| HD107S-2020 | ~26–27 kHz | 40 MHz | 8 bit | a corrente costante | ~0 secondo il datasheet | strisce da 4–5 mm a listino, prezzo su richiesta | **versione 2**, o prototipo se il preventivo è ragionevole |
 | HD108 | 27–28 kHz | 32–40 MHz | **16 bit** | 5 bit per canale | ~0 secondo il datasheet | strisce 5050; 2020 annunciato | da provare |
 | WS2812 / SK6812 (anche "side fire") | ~0,4–1 kHz | 0,8 Mbit/s | 8 bit | — | ~1 mA | molte | **no** |
 
 Scelta concreta:
 
-- **Prototipo (adesso):** striscia **APA102-2020 da 4 mm, 60 LED/m** (Superlightingled, modello APA102-2020-60W4,
-  circa 20 $/m). È l'unica striscia da 4 mm a due fili facile da comprare. Con gli APA102 il firmware lascia la
-  luminosità globale a 31 e regola solo i colori: il loro "globale" è un secondo PWM a poche centinaia di hertz,
-  che girando si vedrebbe.
-- **Versione 2 (la più bella):** raggi su **circuito flessibile su misura** (JLCPCB) con chip **HD107S-2020**
-  (~0,24 € l'uno in confezioni da 500) o **HD108** se lo trovi in 2020. Vantaggi: PWM a 27 kHz, luminosità
+- **Prototipo (adesso):** un **pezzo di prova da 1 m a 144 LED/m** (l'APA102-2020 da 5 mm della tabella più sotto)
+  per giudicare la densità, la piega in punta, il funzionamento a 3,7 V e il consumo a riposo; intanto chiedi a
+  hd107s-led.com un preventivo per 5 m di HD107S-2020. Per la dapo completa: **5 m di HD107S-2020** se il prezzo è
+  ragionevole, altrimenti **5 m di APA102-2020 a 60 LED/m** (256 LED, immagini meno dense). Con gli APA102 il
+  firmware lascia la luminosità globale a 31 e regola solo i colori: il loro "globale" è un secondo PWM a poche
+  centinaia di hertz, che girando si vedrebbe.
+- **Versione 2 (la più bella):** raggi su **circuito flessibile su misura** con i LED su entrambe le facce
+  (sezione 2.10) e chip **HD107S-2020** (~0,25 € l'uno in confezioni da 500) o **HD108** se lo trovi in 2020. Vantaggi: PWM a 27 kHz, luminosità
   globale a corrente costante (sfumature pulite), consumo quasi nullo da spenti, giro in punta già nel circuito,
   stesso passo su tutte le facce, e la possibilità di sfalsare i raggi per il POV.
 - **Diffusione:** la decide il tessuto, non la striscia. Una striscia "più diffusa" (COB, side fire) usa chip a un
@@ -146,11 +169,53 @@ Scelta concreta:
 **Da verificare al banco:** HD107S e HD108 sono specificati per 4,5–5,5 V. A 3,3–4,2 V vanno provati
 (sezione 8): se non funzionano bene, si resta sugli APA102 oppure si passa a 5 V con l'elevatore.
 
+**Esiste un LED solo che illumini tutte e due le facce?** Non uno indirizzabile e veloce:
+
+- Un normale LED SMD emette da un lato solo, su circa 120°.
+- I **filamenti COB** (il "filamento" delle finte lampadine a incandescenza) brillano tutto attorno, ma ogni
+  filamento ha un colore solo e si accende tutto insieme: niente pixel, quindi niente immagini.
+- I **neon "360°" indirizzabili** hanno dentro due file di LED, una per lato, in un tubo di silicone da 20 mm, con
+  un chip ogni 3 LED e protocolli lenti a un filo: troppo spessi, troppo lenti, pixel troppo grossi.
+- Le **strisce RGBIC** comandano segmenti di più LED, non i singoli LED.
+
+Anche i prodotti "360°" mettono i LED su due lati. Per noi vuol dire **una striscia per raggio, ripiegata in punta**
+(sezione 2.4) oppure, nella versione 2, un circuito flessibile con i LED su entrambe le facce (sezione 2.10).
+
+**Cosa si trova in vendita (2 dicembre 2026):**
+
+| Striscia | Chip | Larghezza | LED/m | Prezzo |
+|---|---|---|---|---|
+| Superlightingled APA102-2020-60W4 | APA102 | 4 mm | 60 | 19,98 $ al metro, **esaurita** al momento; guaina termorestringente trasparente IP67 +1 $ |
+| Superlightingled APA102-2020-200W5 | APA102-2020, PWM 27 kHz dichiarato | 5 mm | 120 / 144 / 200 | 50,98 $ al metro a 200 LED/m (per le altre densità il prezzo non è indicato) |
+| hd107s-led.com, nastri HD107S-2020 | HD107S | 4 mm / 5 mm | 60 / 200 | su richiesta |
+| Chip HD107S-2020 sfusi (Superlightingled) | HD107S | — | — | 134,98 $ ogni 500, per la versione 2 |
+
+**Quanta striscia per una dapo intera.** La lunghezza la decide la forma, non la densità: ogni raggio va da 4,8 a
+32,2 cm dal centro, 27,4 cm per faccia, quindi 8 raggi × 2 facce × 27,4 cm = **4,4 m**, più un po' per le pieghe.
+Compra **5 m**, e prima 1 m per le prove.
+
+**Quanto densi.** La densità cambia il numero di LED, la velocità di aggiornamento e, con gli APA102, il consumo a
+riposo:
+
+| LED/m | LED per faccia per raggio | LED in totale | Aggiornamenti al secondo (16 MHz) | Consumo a riposo con APA102 |
+|---|---|---|---|---|
+| 60 | 16 | 256 | ~1900 | ~0,2 A |
+| 100 | 27 | 432 | ~1150 | ~0,3–0,4 A |
+| 144 | 39 | 624 | ~800 | ~0,4–0,6 A |
+| 200 | 54 | 864 | ~580 | ~0,6–0,9 A |
+
+A 60 LED/m gli APA102 vanno bene. I raggi densi hanno senso solo con gli **HD107S**, che secondo il datasheet a
+riposo consumano quasi zero (da misurare): con 2 × 600 mAh, 864 APA102 taglierebbero l'autonomia di più della metà
+solo restando accesi al buio. L'autonomia la decide il tetto di corrente del firmware (sezione 2.5), non il numero
+di LED: più LED si dividono lo stesso budget.
+
 ### 2.4 LED su due facce: come funziona e quanto consumano
 
-Ogni raggio ha due strisce incollate schiena contro schiena. La catena fa uno zig-zag:
-centro → punta sulla faccia A, giro in punta, punta → centro sulla faccia B, poi passa al raggio successivo.
-Così basta **una sola catena** e due fili di segnale.
+Ogni raggio è **una sola striscia ripiegata in punta**: centro → punta sulla faccia A, una U morbida, punta →
+centro sulla faccia B con i LED rivolti dall'altra parte, poi si passa al raggio successivo. Così la dapo ha
+**8 pezzi** (non 16), **una sola catena** e due fili di segnale. Funzionano anche due strisce incollate schiena contro
+schiena e unite in punta da quattro fili corti (sezione 2.8), ma sono 16 pezzi e otto saldature in più per raggio.
+Nella versione 2 il raggio è un circuito flessibile con i LED su entrambe le facce (sezione 2.10).
 
 **Comandare le facce separatamente non costa nulla:** ogni LED ha il suo indirizzo, quindi il firmware può
 mostrare lo stesso colore sui due LED gemelli (impostazione normale) oppure fare cose diverse sulle due facce.
@@ -169,7 +234,8 @@ in basso. Lo decidi da app, non dal cablaggio.
 - **Il consumo a riposo raddoppia davvero:** un APA102 acceso ma nero assorbe circa 0,7–1 mA. Con 256 LED fa
   circa **0,2 A anche a LED spenti**, cioè una batteria da 1,2 Ah scarica in 6 ore senza fare luce.
   Per questo la linea LED ha un **interruttore a MOSFET** che la toglie del tutto. Gli HD107S/HD108 dichiarano un
-  consumo statico quasi nullo: è un motivo in più per la versione 2 (da misurare).
+  consumo statico quasi nullo: è un motivo in più per la versione 2 (da misurare). Con 624 APA102 (144 LED/m) il
+  consumo a riposo sarebbe 0,4–0,6 A: i raggi densi vogliono gli HD107S (sezione 2.3).
 - Anche i dati raddoppiano: con 256 LED e clock a 16 MHz restano circa 1900 aggiornamenti al secondo, più che
   abbastanza.
 
@@ -331,6 +397,13 @@ corrente (lo strumento più utile per provare i LED senza bruciarli), pistola te
    estremità. Scalda con aria calda moderata e da lontano.
 9. **Prova di nuovo** e scrivi il numero del raggio sul termorestringente.
 
+**Variante: una sola striscia ripiegata in punta.** Taglia un unico pezzo da 32 LED (53,3 cm a 60 LED/m). Salda solo
+i fili del lato centro (ingresso a un'estremità, uscita all'altra), provalo, poi piegalo nel tratto nudo fra il LED
+16 e il 17 a U morbida, **con i LED verso l'esterno**, mai a spigolo: un raggio di 2–3 mm prende circa 1 cm di
+striscia. Ferma la piega con una goccia di colla flessibile e termorestringente trasparente. Niente fili in punta:
+otto saldature in meno per raggio. I LED del ritorno finiscono un po' sfalsati rispetto a quelli della faccia A, e
+non importa.
+
 **Montare il centro:**
 
 1. Costruisci la scheda di potenza e provala **senza LED**: con D1 basso VLED deve essere 0 V, con D1 alto deve
@@ -341,6 +414,50 @@ corrente (lo strumento più utile per provare i LED senza bruciarli), pistola te
 4. Lascia sempre un'**ansa di cavo** (1–2 cm in più) a ogni collegamento: quando la dapo si piega, tira l'ansa e
    non la saldatura.
 5. Prova di durata prima di cucire: piega ogni raggio 200 volte a mano con raggio ampio e rifai il test.
+
+### 2.9 Acqua e cablaggio
+
+Prima di giocare la dapo viene spesso spruzzata d'acqua: il tessuto umido fa più presa nei trick. È pioggia leggera,
+non immersione, quindi **ogni parte si sigilla per conto suo** invece di affidarsi a un solo sacchetto:
+
+- **Strisce:** la versione rivestita in silicone (IP65) o in guaina termorestringente trasparente (IP67), oppure
+  termorestringente trasparente aggiunto sopra il raggio.
+- **Saldature:** guaina termorestringente con colla più una goccia di silicone neutro.
+- **Hub:** vernice protettiva (conformal coating) sulla scheda, custodia in TPU con guarnizione, batterie in una
+  busta sigillata; la presa USB-C resta dentro la custodia, sotto il coperchio, e si ricarica solo a dapo asciutta.
+- **Guscio:** il guscio elastico impermeabile (sezione 4.6) tiene asciutto l'interno, ma è la seconda barriera, non
+  l'unica: l'acqua passa dai fori dell'ago nelle sue cuciture e dal coperchio.
+- **Asciugatura:** dopo aver giocato lascia la dapo in piano, con il coperchio aperto se l'interno si è inumidito.
+
+**Niente filo conduttivo per alimentazione e dati.** Il filo conduttivo in acciaio fa 10–16 Ω per piede (33–52 Ω/m)
+ed è pensato per componenti sotto i 50–100 mA. I nostri LED arrivano a 1 A in totale e il clock va a diversi MHz:
+perderesti tensione e dati. In più è nudo, quindi con lo spruzzo due fili vicini vanno in corto. Usa filo
+multipolare in silicone (sezione 2.8) posato a **zig-zag**, così si allunga con il tessuto invece di tirare le
+saldature. Il filo conduttivo può servire più avanti per zone al tocco cucite nel tessuto, tenendo conto che l'acqua
+le disturba.
+
+### 2.10 Versione 2: raggi su circuito flessibile a doppia faccia
+
+L'obiettivo: otto raggi e una scheda hub **già montati**, senza niente da saldare.
+
+- **Un circuito flessibile per raggio**, circa 30 × 0,5 cm, con i LED HD107S-2020 su **entrambe le facce** alle
+  stesse posizioni, a circa 144 LED/m. La catena va verso la punta sulla faccia A e torna sulla faccia B, così le
+  facce restano indipendenti; la svolta in punta la fanno le piste di rame, senza piegare niente.
+- **Non un circuito unico a stella:** JLCPCB fa circuiti flessibili fino a 234 × 490 mm e non fa ancora i
+  rigido-flessibili; una stella da 67 cm non ci sta, un raggio sì. E un raggio rotto si cambia da solo.
+- **Collegamenti a innesto:** ogni raggio finisce con una coda irrigidita che entra in un connettore FPC sulla
+  scheda hub; la XIAO sta su zoccoli, le batterie su connettori JST. Resta da fare solo il rivestimento impermeabile.
+- **Regole per i flessibili:** componenti lontani dalle parti che si piegano o si torcono (qui: i LED sì, la coda
+  no), e le piste delle due facce sfalsate, non sovrapposte.
+- **Da confermare con il preventivo:** il montaggio su entrambe le facce di un circuito flessibile (JLCPCB lo
+  dichiara per le schede in generale), e gli HD107S nel catalogo componenti di chi monta; altrimenti mandi i tuoi
+  chip, oppure ti rivolgi a una fabbrica di strisce LED, che le strisce a doppia faccia le fa già.
+- **Per il POV:** raggi sfalsati lungo il raggio (sezione 3).
+
+I circuiti estensibili sono il passo successivo: in ricerca, strisce flessibili avvolte a elica su un cordino
+elastico si sono allungate oltre il 100% prima di rompersi e hanno retto più di 3000 cicli al 30%, e IMEC ha
+inserito in un tessuto una matrice di LED con piste di rame a serpentina immerse nel silicone. Adesso non servono,
+perché i raggi scorrono nei canali e il vertical pinch non li piega.
 
 ## 3. Immagini in movimento (POV)
 
@@ -369,6 +486,32 @@ sfarfallerebbe molto.
 non per fotografie. Per raddoppiare gli anelli si possono **sfalsare i raggi pari di mezzo passo** (8 mm): 32 anelli,
 ma ogni anello si ridisegna 4 volte per giro invece di 8. È una scelta da fare **prima di cucire**, provandola nel
 simulatore (prossimo passo, sezione 8).
+
+Con raggi più densi (sezione 2.3) gli anelli si moltiplicano: a 144 LED/m sono 39 anelli larghi circa 7 mm, e a 3
+giri al secondo circa 800 aggiornamenti al secondo danno circa 266 colonne per giro, quindi i pixel sul bordo sono
+quasi quadrati (circa 7 × 7,5 mm).
+
+**A confronto con i pixel poi.** Il poi Ignis Pixel Tech 80 HD ha 80 pixel (160 LED, due per pixel, uno per lato)
+su 17 cm e disegna 3000 righe al secondo. Dove vince ciascuno:
+
+| | Ignis Tech 80 HD (poi) | Dapo a 144 LED/m |
+|---|---|---|
+| Pixel per linea | 80 su 17 cm (~2 mm) | 39 su 27 cm (~7 mm) |
+| Linee che disegnano | 1 | 8 raggi |
+| Passaggi su ogni punto | 1 per giro | 8 per giro, ~24 al secondo a 3 giri/s |
+| Area dell'immagine | una fascia larga 17 cm | il disco intero, tranne il buco centrale |
+| Davanti ai LED | plastica trasparente | tessuto e diffusore |
+
+La dapo vince in **stabilità** (dal vivo l'immagine di un poi sfarfalla e rende al meglio in foto e video; quella
+della dapo si ridisegna quasi come un video), **luminosità** e **area**. Il poi vince in **nitidezza**: pixel più
+fitti, e nessun tessuto che li ammorbidisce. Per recuperare:
+
+1. **Raggi sfalsati:** ogni raggio spostato di 1/8 di passo rispetto al precedente; in un giro gli otto raggi
+   riempiono i buchi fra un pixel e l'altro, e in teoria la risoluzione lungo il raggio diventa 8 volte più fine.
+   Nella pratica il limite è la dimensione del LED (2 mm) e la sfocatura del tessuto.
+2. **Meno diffusione sopra i raggi:** diffusore più sottile, o niente; si decide con i campioni.
+3. **Clock più veloce:** gli HD107S arrivano a 40 MHz, circa 2000 aggiornamenti al secondo con 624 LED.
+4. **200 LED/m**, se i campioni mostrano che ne vale la pena.
 
 **Limiti onesti:**
 
@@ -416,10 +559,13 @@ prestare, usarne una in un makerspace o in un laboratorio di sartoria, o comprar
 
 | Materiale | A cosa serve | Quanto |
 |---|---|---|
-| **Lycra** (poliammide o poliestere + elastan, 180–220 g/m², larghezza 150 cm) | le due facce; chiara e opaca sopra i LED | 1 m = 2 strati |
+| **Lycra** (poliammide o poliestere + elastan, 180–220 g/m², larghezza 150 cm) | le due facce di P1 e P2; chiara e opaca sopra i LED | 1 m = 2 strati |
+| **Lycra molto elastica** (nylon + elastan 80/20, quella da costume), chiara | le due pelli esterne della versione LED: lo strato che pinzi | 1 m = 2 pelli |
+| **Tessuto elastico impermeabile**, bianco (PU elasticizzato, o PUL con elastan) | il guscio interno della versione LED: tiene asciutto l'interno ed è liscio, così le pelli ci scorrono sopra | 1 m |
+| Nastro per sigillare le cuciture dei tessuti in PU | le cuciture del guscio | 3 m |
 | Lycra stampata in sublimazione con la tua grafica | facce decorate (su base bianca la luce passa) | circa 23 €/m |
 | Power mesh bianca (rete elastica) | l'"anima" della versione LED, con i canali | 0,8 m |
-| Ovatta sottile di poliestere (80 g/m²) o rete 3D da 2–3 mm | diffusore della luce | 1 m |
+| Ovatta sottile di poliestere (80 g/m²) o rete 3D da 2–3 mm | diffusore della luce, dentro il guscio (resta asciutta) | 1 m |
 | Nastro leggero o sbieco bianco, 2 cm | i canali dei raggi | 10 m |
 | Elastico ripiegabile (fold-over) 1,5–2 cm | bordo del foro centrale | 1 m |
 
@@ -521,6 +667,9 @@ coperchio centrale.
    Impila dal basso: strati interni, faccia A con il dritto in su, faccia B con il dritto in giù. Cuci come in P1
    prendendo tutti gli strati. Prima di rivoltare, rifila gli strati interni vicinissimi alla cucitura per ridurre
    lo spessore. Rivoltando, gli strati interni finiscono in mezzo alle facce.
+   **Prova della pelle:** se puoi, fai le facce con la lycra molto elastica e i due strati interni con il tessuto
+   elastico impermeabile. Prova il vertical pinch: devi riuscire a prendere la faccia da sola. Se le dita prendono
+   anche gli strati interni, la faccia è troppo tesa oppure lo strato interno è troppo ruvido.
 2. **Foro e coperchio** (qui si usa al posto dell'apertura sul bordo, quindi niente apertura sul perimetro):
    - Sulla faccia B, **prima di assemblare**, ritaglia al centro un cerchio di **10,8 cm** di raggio e rifinisci il
      bordo con l'**elastico ripiegabile**: si piega a cavallo del bordo e si cuce a zigzag, tendendolo appena.
@@ -540,13 +689,28 @@ coperchio centrale.
 
 ![Sezione degli strati della versione LED](img/fig-strati.svg)
 
-**Gli strati, dall'esterno della faccia A all'esterno della faccia B:** faccia A (lycra chiara), diffusore
-(ovatta sottile o rete 3D, con un foro centrale di 11 cm di raggio), **anima** (power mesh bianca con i canali e le
-tasche), diffusore, faccia B (con il foro e il coperchio).
+**Gli strati, dall'esterno della faccia A all'esterno della faccia B:** pelle A (lycra chiara molto elastica),
+guscio A (tessuto elastico impermeabile, lato liscio verso l'esterno), diffusore (ovatta sottile, con un foro
+centrale di 11 cm di raggio), **anima** (power mesh bianca con i canali e le tasche), diffusore, guscio B, pelle B
+(guscio B e pelle B con il foro e il coperchio).
 
-**Prima: i campioni di diffusione.** Su un ritaglio, metti una striscia LED accesa sotto quattro combinazioni e
+**Perché le pelli sono libere.** Nel vertical pinch le dita prendono solo lo strato esterno, il più elastico, e lo
+torcono, senza prendere quelli interni. Per questo le pelli sono unite al resto **solo dalla cucitura del bordo** e,
+sulla faccia B, dal bordino del foro: nessuna impuntura le attraversa. Così il pinch tende e torce la pelle senza
+muovere i raggi, e lo spruzzo d'acqua per la presa bagna le pelli mentre il guscio tiene asciutto l'interno.
+
+**Due modi di costruirla**, da provare con P2:
+
+- **(a) Tutto in una cucitura del bordo** (il metodo a sacco, qui sotto). Semplice; il punto debole del guscio è la
+  sua cucitura sul bordo.
+- **(b) Un cuscino sigillato più una fodera:** gusci, diffusori e anima formano un cuscino con le cuciture
+  nastrate; le due pelli con il piping formano una fodera attorno, tenuta al centro dai bottoni del coperchio. Il
+  guscio resta sigillato meglio, e le pelli diventano sostituibili e lavabili.
+
+**Prima: i campioni di diffusione.** Su un ritaglio, metti una striscia LED accesa sotto queste combinazioni e
 fotografale accese, al buio, ferme e in movimento: (a) solo lycra; (b) lycra + ovatta 80 g/m²; (c) lycra + rete 3D
-3 mm; (d) due strati di lycra. Scegli il bagliore che ti piace di più, tenendo presente il compromesso con il POV.
+3 mm; (d) due strati di lycra; (e) la migliore con in più il tessuto del guscio; (f) la migliore con la pelle bagnata.
+Scegli il bagliore che ti piace di più, tenendo presente il compromesso con il POV.
 
 **L'anima con i canali (P3 con 2 raggi, P4 con 8):**
 
@@ -561,13 +725,15 @@ fotografale accese, al buio, ferme e in movimento: (a) solo lycra; (b) lycra + o
 **Assemblaggio** (sempre a sacco, ma si rivolta attraverso il foro centrale):
 
 1. Faccia B: foro e bordo in elastico ripiegabile come in P2.
-2. Impila dal basso: diffusore B, anima (lato tasche verso il basso), diffusore A, faccia A con il dritto in su,
-   faccia B con il dritto in giù. I diffusori sono 1,5 cm più piccoli sul bordo: la cucitura prende solo facce e anima.
+2. Impila dal basso: guscio B, diffusore B, anima (lato tasche verso il basso), diffusore A, guscio A, pelle A con
+   il dritto in su, pelle B con il dritto in giù. Il guscio B ha lo stesso foro centrale della pelle B. I diffusori
+   sono 1,5 cm più piccoli sul bordo: la cucitura prende solo pelli, gusci e anima.
 3. Cuci tutto il perimetro a 1 cm, rifila, taglia punte e valli come in P1.
-4. Rivolta attraverso il foro. Adesso l'ordine, partendo dalla faccia A, è: faccia A, diffusore A, anima,
-   diffusore B, faccia B. Tasche e imboccature dei canali guardano il foro.
-5. Impuntura il bordo a 4–5 mm. Facoltativo: brevi impunture di trapunta **solo nelle direzioni delle valli**, fra
-   13 e 22 cm dal centro, per tenere fermi gli strati. **Nessuna cucitura deve attraversare un canale.**
+4. Rivolta attraverso il foro. Adesso l'ordine, partendo dalla faccia A, è: pelle A, guscio A, diffusore A, anima,
+   diffusore B, guscio B, pelle B. Tasche e imboccature dei canali guardano il foro. Unisci il bordo del foro del
+   guscio B al bordino della pelle B con qualche punto a mano.
+5. Impuntura il bordo a 4–5 mm. **Niente impunture di trapunta:** le pelli devono restare libere per il pinch, e ogni
+   cucitura che attraversa il guscio fa entrare l'acqua.
 6. **Solo adesso l'elettronica:** dal foro infila ogni raggio nel suo canale, fissa il lato centro all'anima con due
    punti a mano attorno ai fili (mai attraverso), metti batterie, XIAO e scheda di potenza nelle tasche, collega,
    prova, chiudi il coperchio. La punta del raggio resta libera di scorrere: la lycra si allunga, la striscia no.
@@ -595,8 +761,12 @@ Il vantaggio di questo ordine: l'elettronica non passa mai sotto l'ago, e si pu�
 - **Peso e bilanciamento** decisi con P2, non a tavolino (sezione 2.5).
 - **Temperatura:** a luminosità normale i LED nel tessuto restano tiepidi; il caricatore scalda un po' durante la
   ricarica: la sua tasca non va imbottita.
+- **Pinch:** niente di rigido sotto la pelle dove pinzi; la pelle deve staccarsi facilmente dal guscio.
+- **Acqua:** spruzza solo le pelli. Dopo aver giocato lascia asciugare la dapo in piano, con il coperchio aperto se
+  l'interno si è inumidito.
 - **Lavaggio:** a mano e a dapo aperta, dopo aver tolto l'elettronica dalle tasche. I raggi restano nei canali solo se
-  sono protetti: nella versione 2 si estraggono anche loro.
+  sono protetti: nella versione 2 si estraggono anche loro. Con la costruzione cuscino più fodera (sezione 4.6) si
+  lava solo la fodera.
 - **Conservazione:** piatta o arrotolata morbida, **mai piegata a spigolo** sopra un raggio. Una custodia
   rotonda piatta è il regalo perfetto per il prodotto finito.
 
@@ -609,7 +779,8 @@ Prezzi indicativi senza IVA a novembre 2026 (con partita IVA la recuperi). Le vo
 | Voce | Quantità | Prezzo | Totale |
 |---|---|---|---|
 | Seeed XIAO nRF52840 Sense (102010469) | 1 (già tua) | 13,81 € (DigiKey) | (13,81 €) |
-| Striscia APA102-2020 4 mm, 60 LED/m | 5 m (4,3 + scorta) | ~18,50 € (19,98 $) | ~92 € |
+| Pezzo di prova: striscia APA102-2020 da 5 mm, 144 LED/m | 1 m | ~47 € (50,98 $, il prezzo indicato per 200 LED/m) | ~47 € |
+| Striscia APA102-2020 da 4 mm, 60 LED/m (oppure HD107S-2020 su preventivo) | 5 m (4,4 + scorta) | ~18,50 € (19,98 $), esaurita il 2 dicembre 2026 | ~92 € |
 | Spedizione e dogana delle strisce | — | — | ~15–25 € |
 | LiPo Jauch LP503040JH+PCM 600 mAh | 2 | 7,70 € | 15,40 € |
 | SN74LV1T34DBVR | 3 (una di scorta) | 0,26 € | 0,78 € |
@@ -622,7 +793,8 @@ Prezzi indicativi senza IVA a novembre 2026 (con partita IVA la recuperi). Le vo
 | Cavo in silicone 22/24/26/30 AWG | rocchetti | — | ~12 € |
 | Termorestringente, Kapton, flussante, colla flessibile | — | — | ~12 € |
 | Custodie in TPU (stampa 3D) | — | — | ~5 € |
-| **Totale** | | | **~180 €** + la XIAO |
+| Sigillatura: termorestringente con colla, silicone neutro, vernice protettiva, buste sigillate | — | — | ~20 € |
+| **Totale** | | | **~245 €** + la XIAO |
 
 Le stesse strisce su AliExpress costano spesso meno, con qualità più variabile. Tutto il resto si trova su DigiKey,
 Mouser e Farnell: Adafruit non è necessario.
@@ -638,10 +810,10 @@ da banco con limite di corrente 40–70 €, terza mano con lente 15–30 €, a
 | P1: 1 m di lycra economica + filo | ~15 € |
 | P2: 2 m di lycra + ovatta + elastico + bottoni | ~35 € |
 | P3: power mesh, nastro, ritagli | ~15 € |
-| P4: lycra chiara o stampata, power mesh, ovatta, nastro, elastico, bottoni, filo | ~45–65 € |
+| P4: lycra molto elastica per le pelli, tessuto elastico impermeabile per il guscio, nastro per le cuciture, power mesh, ovatta, nastro, elastico, bottoni, filo | ~70–95 € |
 
 **Tutta la fase di ricerca** (4 prototipi, elettronica, materiali di scorta), esclusi macchina e attrezzi: circa
-**300–400 €**.
+**400–500 €**.
 
 ### 6.3 Costo per pezzo in piccola serie
 
@@ -750,6 +922,16 @@ molto più economica.
 spin sul dito, nei lanci, a ruota. Se superi i 5,5 giri/s il giroscopio della XIAO satura e per il POV servirà un
 IMU da ±4000 °/s.
 
+**Fase 0b — le prove che decidono il progetto** (una o due sere, quasi gratis):
+
+| Prova | Come | Cosa decide |
+|---|---|---|
+| Mappa delle prese | gesso o talco sui polpastrelli, 30–50 vertical pinch su una dapo chiara, foto di dove restano i segni | dove non deve esserci niente di rigido |
+| Allungamento della pelle | una griglia da 2 cm a pennarello lavabile sullo strato esterno; filma il pinch | quanto si allunga la pelle e quanto gioco le serve |
+| Campione di pelle | un pezzo di tessuto del guscio con sopra un pezzo di pelle cucito solo ai lati; 100 pinch con torsione | se la pelle scorre, come regge la cucitura del bordo |
+| Acqua | pesa la dapo prima e dopo il tuo solito spruzzo; guarda quali strati si bagnano e quanto ci mettono ad asciugare | quanta sigillatura serve |
+| Diffusione, asciutta e bagnata | i campioni della sezione 4.6 | la pila degli strati e quanta diffusione |
+
 **Fase 1 — P1:** dapo semplice a due strati (sezione 4.4).
 
 **Fase 2 — P2:** quattro strati, foro, coperchio, pesi di prova (sezione 4.5).
@@ -764,6 +946,8 @@ IMU da ±4000 °/s.
 | Interruttore LED | D1 alto e basso, batteria piena | nessun intervento della protezione all'accensione |
 | Diffusione | i quattro campioni (sezione 4.6) | scegli quello che ti piace, anche in movimento |
 | Durata delle saldature | 200 pieghe a mano per raggio | nessun LED perso |
+| Piega in punta | il raggio ripiegato piegato 200 volte come nell'uso | nessun LED perso, nessuna crepa nella piega |
+| Acqua | un raggio sigillato e la custodia dell'hub spruzzati per 10 minuti mentre sono accesi | nessun guasto, niente acqua nella custodia |
 | Autonomia | profilo "normale" fino allo spegnimento | ≥ 1,5 h con 2 × 600 mAh |
 | Temperatura in ricarica | caricatore nella sua tasca, 2 ore | si tocca senza fastidio |
 
@@ -776,8 +960,21 @@ limite di corrente), motore degli eventi (cambio faccia, lancio, salita e disces
 oscillazione, ruota), POV; nel simulatore: layout uguale a quello reale (oggi 8 × 16 su una faccia), simulazione
 della persistenza, caricamento di immagini.
 
-**Fase 7 — versione 2:** circuito flessibile dei raggi e scheda hub in KiCad, chip HD107S o HD108, eventuale
-magnetometro, interruttore di trasporto nascosto.
+**Fase 7 — versione 2:** circuiti flessibili a doppia faccia dei raggi e scheda hub in KiCad (sezione 2.10), chip
+HD107S o HD108, eventuale magnetometro, interruttore di trasporto nascosto.
+
+**Corsia veloce verso la versione 2 (dicembre 2026 – marzo 2027).** Il Capodanno cinese cade il 6 febbraio 2027, e
+molte fabbriche rallentano già diverse settimane prima: in pratica la produzione si ferma da metà gennaio a metà
+marzo. Il viaggio a Hong Kong di gennaio è l'occasione per incontrare le fabbriche di Shenzhen, quindi conviene
+arrivarci con raggi che già funzionano:
+
+1. **Prima metà di dicembre:** un raggio e la scheda hub in KiCad.
+2. **Metà dicembre:** ordine di 2–3 raggi montati.
+3. **Fine dicembre:** prove a 3,7 V, piegature, acqua e POV.
+4. **Inizio gennaio, a Shenzhen:** mostri i raggi funzionanti e una scheda con le specifiche alle fabbriche di
+   strisce LED e di circuiti flessibili, chiedi preventivi per 10–50 dapo, compri chip, connettori e batterie al
+   mercato dell'elettronica di Huaqiangbei.
+5. **Dopo il Capodanno cinese:** il primo piccolo lotto.
 
 ## Appendice A — Calcoli
 
@@ -865,6 +1062,23 @@ HD108: 128 bit d'inizio + 64 bit per LED = 16 512 bit: a 16 MHz ≈ 970/s.
 - Flowstar Dapo, Alibaba: https://www.alibaba.com/product-introduction/Flowstar-Customized-Dapo-Star-Spinning-Cloth_1601227633079.html
 - Mougee Spark Flow Star LED: https://yoyosam.com/products/mougee-spark-flow-star-28-diameter-rechargeable-multi-colored-led-lights-3-modes
 - Ignis Pixel JellyPoi: https://www.homeofpoi.com/us/shop/productDetails/Pair-of-Ignis-Pixel-JellyPoi-24-72-LEDs-with-Pixel-Knobs-5-BASIC
+
+**Aggiunte nella versione 0.2**
+
+- Dapo di Dapo Academy (lycra, piping, bottoni, 350 g), Flowtoys: https://flowtoys.com/products/dapos-by-dapo-academy
+- Filo conduttivo, Adafruit: https://learn.adafruit.com/conductive-thread/overview
+- Striscia APA102-2020 da 5 mm, 120/144/200 LED/m, Superlightingled: https://www.superlightingled.com/product_spec.php?products_id=3353
+- Nastri HD107S-2020, 60 e 200 LED/m: https://www.hd107s-led.com/product/high-density-2020-addressable-flexible-200pixelsm-hd107s-2020-led-tape-lights/
+- Filamento LED flessibile SOYA (un colore solo): https://cdn-shop.adafruit.com/product-files/6152/Datasheet+LED+Filament+Single+Ended.pdf
+- Neon 360° indirizzabile con LED su due lati: https://www.vgr8.com/product/360-degree-round-led-neon-flex-pixel-addressable-digital-ic-rgb-strip/
+- Poi Ignis Pixel Tech 80 HD: https://homeofpoi.com/en/shop/productDetails/Pair-of-Ignis-Pixel-Tech-80-HD-160-LEDs
+- Capacità dei circuiti flessibili JLCPCB: https://jlcpcb.com/capabilities/flex-pcb-capabilities
+- Consigli di progetto per i flessibili, JLCPCB: https://jlcpcb.com/blog/852-flex-pcb-design-tips
+- Capacità di montaggio JLCPCB: https://www.jlcpcb.com/capabilities/smt-assembly
+- Strisce elettroniche estensibili a elica (Nottingham Trent University): https://irep.ntu.ac.uk/id/eprint/53897/1/Jessica%20Stanley%202023.pdf
+- Tessuto PU elasticizzato impermeabile, bianco, Fabric UK: https://fabricuk.com/fabrics/2067-stretch-pu-waterproof-fabric.html
+- Tessuti impermeabili ECO-PUL + Lycra elastici in 4 direzioni, Wazoodle: https://Wazoodle.com/collections/lycra-stretch-fit-eco-pul-fabrics/brands_lycra
+- Capodanno cinese 2027 e chiusure delle fabbriche: https://www.sekologistics.com/en/resource-hub/knowledge-hub/china-to-uk-shipping-lunar-new-year-2027/
 
 **Norme**
 
